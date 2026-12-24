@@ -23,7 +23,7 @@
 | 화면 공유 스캐너 | 브라우저 pixels/Worker, 화면의 외부 OCR 전송 경로 없음 | UGC 근거가 있으나 공식 승인 도구 또는 제재 면제를 뜻하지 않음 |
 | 게임 UI PNG 2개, 인식 특징·픽셀 | `public/scanner`에 포함, 일반 빌드에서 `dist`로 복사 | 필요한 최소한의 사용인지 및 UGC에 따른 배포 범위를 권리자에게 확인 |
 | 게임 화면 기반 테스트 자료 | `tests/fixtures`의 rgba/gray/압축 픽셀·마스크 포함 | 웹 배포와 별개로 공개 Git 저장소도 배포임. 승인 또는 합성 자료 대체 검토 |
-| 성장·레이드 마스터 | 클라이언트 DB를 읽는 생성기로 만든 데이터 | 추출 과정, 공개된 정보만 포함하는지, 파생 데이터 배포 권한 확인 |
+| 성장·레이드 마스터 | 클라이언트 DB를 읽는 생성기로 만든 데이터와 공식 효과 조정표의 값 | 추출 과정, 공개된 정보만 포함하는지, 파생 데이터 배포 권한 확인 |
 | 클라이언트 기반 카드 자료 | 420종 메타데이터 DB 대조, 원화 특징 388종·표시 썸네일 420종 | 외부 그림 픽셀은 제거했지만 과거 라벨 대응 이력은 보존. 게임 원화 배포 권리 확인은 별도 |
 | 외부 소프트웨어·모델 | npm 고지, MPL 소스, 추가 라이선스 원문 제공 | 아래 버전별 점검을 유지. 전체 네이티브 바이너리 SBOM 검증까지 완료한 것은 아님 |
 
@@ -41,7 +41,7 @@
 
 - [인벤 카드 DB](https://lostark.inven.co.kr/dataninfo/card/) footer는 콘텐츠의 무단 전재·복사·배포를 금지한다고 안내한다. 공개 접근 가능하다는 사실은 수집·재배포 허가가 아니다. 모든 개별 수치에 인벤 저작권이 있다는 뜻도 아니다. 현재 원화 픽셀은 클라이언트 atlas와 게임 화면 기반 자료로 대체했다. 과거 이름-원화 대응에 참고한 이력은 보존하며, 대체만으로 모든 권리 쟁점이 해소됐다고 판단하지 않는다.
 - [Lost Ark Codex 카드 DB](https://lostarkcodex.com/kr/cards/)와 [연락처](https://lostarkcodex.com/kr/contacts/)에서 이번 검토 범위의 일괄 데이터·이미지 재배포 허가를 확인하지 못했다. 개인정보처리방침이나 robots 정책을 저작권 이용허락으로 사용하지 않는다.
-- `build-growth-data.py`, `build-raid-data.py`는 로컬 SQLite DB를 읽고 마스터를 만든다. DB 해시는 동일 입력을 확인할 뿐 적법한 취득·재배포를 증명하지 않는다. 원본 DB·복호화 키·게임 폰트·게임 아카이브는 현재 추적 파일에 없다.
+- `build-growth-data.py`는 로컬 SQLite DB를 읽고 마스터를 만든다. `build-raid-data.mjs`는 그 마스터와 공식 조정표를 옮긴 fixture로 레이드 마스터를 만든다. DB 해시는 동일 입력을 확인할 뿐 적법한 취득·재배포를 증명하지 않는다. 원본 DB·복호화 키·게임 폰트·게임 아카이브는 현재 추적 파일에 없다.
 - [lostark-explorer의 고정 리비전](https://github.com/Poyoanon/lostark-explorer/tree/dda4e63d50cb68dae71e224767e7e97a2fda6896)은 MIT다. 이 도구의 라이선스가 게임 데이터의 추출·재배포까지 허락하지는 않는다. 추출기 코드는 현재 저장소의 정상 빌드 구성에 포함되지 않는다.
 - [meter-core](https://github.com/lost-ark-dev/meter-core)는 현재 루트에 LICENSE와 package.json의 license 선언이 확인되지 않았다. 생성기는 이를 enum 숫자 대조 출처로 기록하며 전체 구현을 가져오지는 않는다. 공개 저장소라는 이유로 코드를 복사하지 않는다. 숫자 대응은 공식 공개 정보 또는 게임 화면에서 독립 검증하고 출처를 보완하는 편이 좋다.
 
@@ -80,7 +80,7 @@
 | `public/scanner/growth-tab.png`, `growth-tab-2026-12.png`, `header-anchor.png` | 게임 UI 조각 256×48 2개, 138×24 | 최소 UI 식별 자료로서 UGC 적용 범위 확인. 필요하면 도형·레이아웃 기반 검출로 대체 검토 |
 | `public/scanner/counter-patterns.json`, `stars.json` | 숫자/장수 패턴 275개(2560×1440 화면 89개, 1920×1080 화면 135개, 1600×900·1600×1200 화면 51개), 비각성·각성 보석 각 1개 | 화면의 글자·보석에서 유래한 인식 템플릿. 실제 사용하는 표본만 보존. 원화와 동일한 표현상 가치를 가진다고 단정하지 않되 게임 유래 자료로 별도 고지 |
 | `public/growth/master.json` | 420종 성장 비용·각성 재료, 259개 도감의 구성·수집/각성 효과 | 클라이언트 DB를 읽어 생성한 숫자·명칭 데이터. 게임에 공개된 사실인지와 추출 경위, DB 이용 범위를 확인 |
-| `public/raid/master.json` | 93종 카드와 19개 레이드 세트, 구성·속성·단계 효과 | 위와 같은 DB 파생 자료. 원본 DB 파일은 아니지만 출처가 제거되는 것은 아님 |
+| `public/raid/master.json` | 232종 카드와 대표 효과 세트 54개, 구성·속성·단계 효과 | 카드·구성은 위와 같은 DB 파생 자료, 효과 값은 공식 조정표. 원본 DB 파일은 아니지만 출처가 제거되는 것은 아님 |
 | `src/features/merchants/merchants.json` | 사용자 제공 기획 자료에서 정리한 22개 지역/상인 그룹과 판매 카드 | 개별 사실관계 자료 중심. 최초 원자료의 출처 보완·현재 게임 내용과 독립 검증 권장 |
 | `tests/fixtures/` | Git 추적 JSON 26개, Git 저장 기준 합계 3,410,093바이트(2026-11-14 측정). 픽셀·마스크·원화 특징이 있는 파일은 15개다: `artwork-detail-samples`, `border-integrity-samples`, `compressed-empty-slots`, `count-five-k-eight`, `count-teal-artwork-band`, `counter-samples`, `empty-slot-samples`, `masked-portrait-corroboration`, `name-visibility-samples`, `portrait-corroboration`, `screen-portrait-regression`, `scrollbar-gray-sample`, `scrollbar-samples`, `shared-portrait-priority`, `star-samples`. 픽셀이 없는 파일은 11개다: `beskal-single-frame`(판정 결과), `border-alignment-equivalence`(좌표 기대값), `evaluation/` 4개(사람 확인 라벨 형식 검사), `first-row`, `manual-cards`, `manual-counters`, `manual-screenshot-cards`(수동 정답), `observation-plans`(합성 표본 해시). 2026-10-08 이후 추가한 픽셀 파일은 `screen-portrait-regression`(400칸 회색조 원화), `count-five-k-eight`(86×31 RGBA 장수 영역), `count-teal-artwork-band`(140×50 RGBA 장수 띠)다 | 게임 유래 표본은 우선 검토. 이름 가시성 마스크는 36개만 유지하며 옛 이름·장수 사전은 제거. 합성 `observation-plans.json`도 함께 집계한 크기다. Windows 작업 트리의 줄바꿈 변환으로 디스크 크기는 조금 다를 수 있다. 실제 RGBA/base64/zlib 표본을 복원하면 게임 화면 일부가 나옴. 합성 표본 대체 또는 허용 범위 확인을 검토하되 실제 화면의 가림·압축 회귀를 잃지 않도록 함 |
 

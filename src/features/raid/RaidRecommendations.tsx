@@ -1,66 +1,52 @@
-import { useMemo } from 'react';
-import { ELEMENTS } from './raid-progress';
-import type { Element, RaidMaster, RaidOwned, RaidProgress } from './raid-progress';
-import { isAlternativeRaidSet, raidRecommendationChoices, rankRaidSets } from './raid-ranking';
-import type { RaidComparison } from './raid-ranking';
+import { ELEMENTS, stageText } from './raid-progress';
+import type { Element } from './raid-progress';
+import type { RaidResult, RaidRole, RaidUpgrade } from './raid-ranking';
 
-const displayedBoost = (choice: RaidComparison) => choice.set.role === 'support' ? choice.cardBoost : choice.boost;
 const percent = (value: number) => (Math.round((value * 100 + 1e-9) * 100) / 100).toFixed(2);
+const xpState = (needed: number, xp?: number) => xp === undefined ? '보유 경험치 모름' : needed > xp ? '경험치 부족' : '지금 성장 가능';
 
-function ComparisonBasis({ choice }: { choice: RaidComparison }) {
-  return choice.set.role === 'support'
-    ? <small>취약 반영 실효율 약 {percent(choice.boost)}%</small>
-    : choice.support && <small>{choice.support.set.alias} 30각 가정 · 취약·서포터 카드 포함</small>;
+function basis(result: RaidResult, role: RaidRole, element: Element) {
+  if (!result.element) return role === 'support' ? `파티의 ${ELEMENTS[element]}속성 피해를 올리는 효과가 없어요.` : '공격 속성을 부여하는 세트가 아직 없어요.';
+  if (role === 'support') return `파티의 ${ELEMENTS[element]}속성 피해 +${percent(result.damage)}%`;
+  const parts = [result.damage ? `속성 피해 +${percent(result.damage)}%` : '속성 피해 효과 없음'];
+  if (result.weakness) parts.push(`보스 취약 +${percent(result.weakness)}%`);
+  return parts.join(' · ');
 }
 
-function Choice({ choices, preferred, unavailable, grow, xp, onSelect }: { choices: RaidComparison[]; preferred?: RaidComparison; unavailable?: string; grow: boolean; xp?: number; onSelect: (id: string) => void }) {
-  const { primary, alternatives } = raidRecommendationChoices(choices, preferred);
-  const best = primary[0];
-  const explanation = alternatives.length > 0 && <section className="raid-alternative-note" aria-label="더 효율적인 대체 세트">
-    <h4>{unavailable ? '대신 사용할 세트' : grow ? '성장 후 더 좋은 세트' : '지금 더 좋은 세트'}</h4>
-    {alternatives.map(choice => <div key={choice.set.id}>
-      <strong>{choice.set.alias} {choice.total}각</strong><span>{choice.set.role === 'support' ? '카드 효과' : '피해 증가'} +{percent(displayedBoost(choice))}%</span>
-      <ComparisonBasis choice={choice} />
-      <small>{unavailable ? '속성 세트가 준비되기 전 사용할 수 있어요.' : best ? `${best.set.alias}보다 실효율 약 +${percent(choice.boost - best.boost)}%p` : '주요 세트의 피해 증가 효과를 달성하기 전 사용할 수 있어요.'}
-        {choice.uncertain ? ' · 읽은 카드로만 계산' : ''}</small>
-      {grow && choice.xp > 0 && <small>필요 경험치 {choice.xp.toLocaleString()} · {xp === undefined ? '보유 경험치 모름' : choice.xp > xp ? '경험치 부족' : '지금 성장 가능'}</small>}
-    </div>)}
-  </section>;
-  if (!best) return <div className="raid-choice is-empty"><span className="raid-choice-label">{grow ? '보유 카드로 성장 후' : '지금 사용할 세트'}</span><strong>주요 세트의 효과 미달성</strong><small>아래에서 세트별 부족한 카드를 확인하세요.</small>{explanation}</div>;
-  const ties = primary.filter(choice => Math.abs(choice.boost - best.boost) < 1e-9);
-  return <div className={`raid-choice ${grow ? 'is-growth' : 'is-current'}`}>
-    <span className="raid-choice-label">{preferred ? `${ELEMENTS[best.set.element]}속성 세트 · ${grow ? '보유 카드로 성장 후' : '현재'}` : grow ? '보유 카드로 성장 후' : '지금 사용할 세트'}</span>
-    <button className="raid-choice-main" onClick={() => onSelect(best.set.id)} title={ties.map(c => `${c.set.name} ${c.total}각`).join('\n')}>
-      <span><strong>{best.set.alias}</strong><b>{best.total}각</b></span><span className="raid-choice-gain">+{percent(displayedBoost(best))}<small>%</small></span>
-    </button>
-    {!unavailable && <ComparisonBasis choice={best} />}
-    <div className="raid-choice-meta"><span>{unavailable ?? (grow && best.xp > 0 ? `경험치 ${best.xp.toLocaleString()}` : grow ? '추가 성장 불필요' : '현재 각성 효과')}{best.uncertain ? ' · 읽은 카드로만 계산' : ''}</span>
-      {grow && best.xp > 0 && <span className={xp === undefined ? '' : best.xp > xp ? 'needs-xp' : 'ready'}>{xp === undefined ? '보유 경험치 모름' : best.xp > xp ? '경험치 부족' : '지금 성장 가능'}</span>}</div>
-    {ties.length > 1 && <small>같은 효과의 세트 {ties.length - 1}개 더 있음</small>}
-    {grow && !unavailable && best.maximum > best.total && <small>최대 {best.maximum}각 가능 · 다음 효과 미달</small>}
-    {explanation}
-  </div>;
-}
-
-export function RaidRecommendations({ master, cards, complete, role, element, bonus, additional, xp, onSelect, prepared }: {
-  master: RaidMaster; cards: RaidOwned[]; complete: boolean; role: 'dealer' | 'support'; element: Element;
-  bonus: number; additional: number; xp?: number; onSelect: (id: string) => void;
-  prepared: Map<string, RaidProgress>;
+function Choice({ result, role, element, grow, unchanged, xp, onSelect }: {
+  result: RaidResult; role: RaidRole; element: Element; grow: boolean; unchanged: boolean; xp?: number; onSelect: (id: string) => void;
 }) {
-  const choices = useMemo(() => ({ current: rankRaidSets(master, cards, complete, role, element, false, bonus, additional, prepared),
-    growth: rankRaidSets(master, cards, complete, role, element, true, bonus, additional, prepared) }), [master, cards, complete, role, element, bonus, additional, prepared]);
-  const matchingSet = master.sets.find(set => set.role === role && set.element === element && !isAlternativeRaidSet(set));
-  const matchingProgress = matchingSet && prepared.get(matchingSet.id)!;
-  const matchingChoice = (ranked: RaidComparison[], grow: boolean) => matchingSet && matchingProgress ? ranked.find(choice => choice.set.id === matchingSet.id) ?? {
-    set: matchingSet, total: grow ? matchingProgress.growth.total : matchingProgress.total, maximum: matchingProgress.growth.total,
-    boost: 0, cardBoost: 0, xp: 0, uncertain: matchingProgress.unknown || (grow && matchingProgress.growth.uncertain),
-  } : undefined;
-  const current = matchingChoice(choices.current, false);
-  const growth = matchingChoice(choices.growth, true);
-  const unavailable = (choice?: RaidComparison) => choice?.boost === 0 && matchingProgress ? matchingProgress.selected.length < choice.set.slots
-    ? `구성 카드 ${choice.set.slots - matchingProgress.selected.length}종 ${matchingProgress.unknown ? '못 읽음' : '미등록'}` : '피해 증가 효과 미달성' : undefined;
-  return <div className="raid-recommendations" aria-label={`${ELEMENTS[element]}속성 추천`}>
-    <Choice choices={choices.current} preferred={current} unavailable={unavailable(current)} grow={false} onSelect={onSelect} />
-    <Choice choices={choices.growth} preferred={growth} unavailable={unavailable(growth)} grow xp={xp} onSelect={onSelect} />
+  return <div className={`raid-choice ${grow ? 'is-growth' : 'is-current'}`}>
+    <span className="raid-choice-label">{grow ? '보유 카드로 성장 후' : '지금 적용되는 효과'}</span>
+    <div className="raid-choice-main">
+      <strong>{result.element ? `${ELEMENTS[result.element]}속성` : '적용 효과 없음'}</strong>
+      <span className="raid-choice-gain">+{percent(result.boost)}<small>%</small></span>
+    </div>
+    <small>{basis(result, role, element)}</small>
+    {result.sets.length > 0 && <div className="raid-choice-sets">{result.sets.map(set =>
+      <button key={set.id} onClick={() => onSelect(set.id)}>{set.alias}</button>)}</div>}
+    <div className="raid-choice-meta">
+      <span>{grow ? unchanged ? '성장해도 달라지지 않아요' : `경험치 ${result.xp.toLocaleString()}` : '장착 없이 항상 적용'}{result.uncertain ? ' · 읽은 카드로만 계산' : ''}</span>
+      {grow && !unchanged && <span className={xp !== undefined && result.xp <= xp ? 'ready' : 'needs-xp'}>{xpState(result.xp, xp)}</span>}
+    </div>
   </div>;
+}
+
+export function RaidRecommendations({ current, growth, upgrades, role, element, xp, onSelect }: {
+  current: RaidResult; growth: RaidResult; upgrades: RaidUpgrade[]; role: RaidRole; element: Element; xp?: number; onSelect: (id: string) => void;
+}) {
+  return <>
+    <div className="raid-recommendations" role="group" aria-label={`${ELEMENTS[element]}속성 피해 비교`}>
+      <Choice result={current} role={role} element={element} grow={false} unchanged={false} onSelect={onSelect} />
+      <Choice result={growth} role={role} element={element} grow unchanged={growth.boost <= current.boost + 1e-9} xp={xp} onSelect={onSelect} />
+    </div>
+    <section className="raid-upgrades" aria-label="다음에 올릴 세트">
+      <h3>다음에 올릴 세트</h3>
+      {upgrades.length === 0 ? <p className="raid-muted">한 세트만 더 올려서 지금 수치를 높일 방법이 없어요.</p> :
+        <ul>{upgrades.slice(0, 4).map(row => <li key={row.set.id}><button onClick={() => onSelect(row.set.id)}>
+          <span className="raid-upgrade-name"><b>{row.set.alias}</b><small>{stageText(row.stage)} · {row.plan.missing ? `카드 ${row.plan.missing}장 더 필요` : row.plan.xp ? xpState(row.plan.xp, xp) : '지금 가능'}{row.plan.xp > 0 && ` · 경험치 ${row.plan.xp.toLocaleString()}`}</small></span>
+          <span className="raid-upgrade-gain">+{percent(row.gain)}%p</span>
+        </button></li>)}</ul>}
+    </section>
+  </>;
 }

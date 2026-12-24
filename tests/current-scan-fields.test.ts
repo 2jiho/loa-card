@@ -46,7 +46,7 @@ test('the published uncertainty blocks CSV and all numeric calculation consumers
   const cards = projectCurrentScanFields([consensus([original,failed])],proof());
   const definitions = [{id:original.id,name:original.name,rarity:5,
     steps:Array.from({length:5},(_,i)=>({copies:i+1,xp:0,silver:0}))}];
-  const set: RaidSet = {id:'test',name:'test',alias:'test',role:'dealer',element:'general',slots:1,cardIds:[original.id],stages:[]};
+  const set: RaidSet = {id:'test',name:'test',alias:'test',role:'dealer',element:'general',cardIds:[original.id],stages:[]};
   assert.equal(inventoryCsvIssues(cards).length,1);
   assert.throws(()=>inventoryCsv(cards),/못 읽은 카드/);
   assert.equal(remainingMerchantCopies(cards[0]),null);

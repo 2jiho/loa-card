@@ -70,11 +70,11 @@ Python 3의 표준 라이브러리로 실행한다. 입력은 `work/client-asset
 
 ```sh
 python -X utf8 scripts/build-growth-data.py
-python -X utf8 scripts/build-raid-data.py
+node scripts/build-raid-data.mjs
 npm test
 ```
 
-먼저 성장 마스터, 다음 레이드 마스터를 생성한다. 생성기는 PrimaryKey/SecondaryKey, 메시지 이름, 등급, 최대 각성, 도감 카드 수, 각성 합·효과, 비용을 검증한다. 클라이언트 Grade 1~5와 앱 rarity 0~4를 구분한다. `catalog:` 카드 대응은 생성기의 명시적 aliases에서 검증한다. 버전과 DB SHA-256을 갱신하고 게임 화면과 대조한다.
+먼저 성장 마스터, 다음 레이드 마스터를 생성한다. 레이드 생성기는 DB 대신 성장 마스터와 공식 조정표 fixture를 읽는다([레이드 계산](raid-cards.md)). 생성기는 PrimaryKey/SecondaryKey, 메시지 이름, 등급, 최대 각성, 도감 카드 수, 각성 합·효과, 비용을 검증한다. 클라이언트 Grade 1~5와 앱 rarity 0~4를 구분한다. `catalog:` 카드 대응은 생성기의 명시적 aliases에서 검증한다. 버전과 DB SHA-256을 갱신하고 게임 화면과 대조한다.
 
 이 저장소는 게임 아카이브 추출기·복호화 키·원본 DB를 배포하지 않는다. 참고한 공개 형식 도구는 [lostark-explorer](https://github.com/Poyoanon/lostark-explorer)이며 초기 검토 리비전은 `dda4e63d50cb68dae71e224767e7e97a2fda6896`이다. 해당 도구와 현재 게임 형식의 호환성은 별도 확인한다. 원본 DB 없이도 현재 마스터를 검토·수정하고 테스트할 수 있다.
 
