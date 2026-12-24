@@ -135,6 +135,8 @@ export class RecordingWriter {
     if(this.sealed)return;
     this.sealed=true;
     this.process!.kill();
+    // ffmpeg acts on the signal between reads: one blocked on an open, empty input would wait forever.
+    this.process!.stdin.destroy();
     await this.exited;
     await new Promise<void>(resolve=>this.lines!.end(()=>resolve()));
   }
