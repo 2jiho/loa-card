@@ -67,6 +67,7 @@
 .raid-next { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 8px; }
 .raid-next strong { font-weight: 500; }
 .raid-next.can-grow { color: var(--accent); }
+button.raid-complete { margin-top: 12px; padding: 7px 14px; font-size: 12px; }
 .raid-details { margin-top: 14px; font-size: 11px; }
 .raid-details summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
 .raid-details summary:focus-visible, .raid-cards button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

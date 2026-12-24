@@ -1,11 +1,12 @@
 import { CardName } from '../../shared/ui/CardName';
 import { effectText, elementClass, elementLabel, stageText } from './raid-progress';
 import type { RaidMaster, RaidProgress, RaidSet } from './raid-progress';
+import type { CardUpgrades } from '../growth/public';
 
 const roles = { dealer: '딜러', support: '서포터', other: '방어·보조' };
 
-export function RaidSetCard({ set, master, progress, xp }: {
-  set: RaidSet; master: RaidMaster; progress: RaidProgress; xp?: number;
+export function RaidSetCard({ set, master, progress, xp, busy, onComplete }: {
+  set: RaidSet; master: RaidMaster; progress: RaidProgress; xp?: number; busy: boolean; onComplete: (upgrades: CardUpgrades) => void;
 }) {
   const stages = set.stages.map(stage => ({ stage, active: progress.active.includes(stage) }));
   const maximum = Math.max(0, ...set.stages.map(stage => stage.awakening));
@@ -32,11 +33,14 @@ export function RaidSetCard({ set, master, progress, xp }: {
     {next && <div className={`raid-next${canGrow ? ' can-grow' : ''}`}>
       <strong>다음 {stageText(next.stage)}</strong><span>{!plan ? '카드를 다 읽으면 계산해요' : plan.missing > 0 ? `카드 ${plan.missing}장 더 필요` : canGrow ? '지금 성장 가능' : xpKnown ? '경험치 부족' : '카드는 충분 · 보유 경험치 모름'}</span>
     </div>}
-    {next && changes.length > 0 && <details className="raid-details"><summary>성장할 카드 보기</summary>
+    {next && changes.length > 0 && <details className="raid-details" open={canGrow}><summary>성장할 카드 보기</summary>
       <div className="raid-growth"><h4>{stageText(next.stage)}까지 · 경험치 {plan!.xp.toLocaleString()}</h4>
         {changes.map(choice => <p key={choice.id}><span>{master.cards.find(card => card.id === choice.id)!.name} <b>{choice.register ? '등록' : `${choice.from}각`}{choice.to > 0 && ` → ${choice.to}각`}</b></span>
           <span>{choice.missing ? `${choice.missing}장 부족` : '보유 카드 사용'}</span></p>)}
       </div>
     </details>}
+    {next && canGrow && changes.length > 0 && <button className="secondary raid-complete" disabled={busy}
+      title="게임에서 위 카드의 성장을 모두 마친 뒤 눌러 주세요."
+      onClick={() => onComplete({ label: `${set.alias} ${stageText(next.stage)}`, cards: changes })}>성장 완료</button>}
   </article>;
 }

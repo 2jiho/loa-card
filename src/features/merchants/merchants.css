@@ -33,6 +33,7 @@
 .merchant-sessions .is-active { border-color:var(--accent); background:var(--accent-soft); }
 .merchant-schedule p,.merchant-region-hours { margin:6px 0 0; color:var(--muted); font-size:11px; line-height:1.6; }
 .merchant-region-hours { margin:0 0 10px; }
+.merchant-region-hours.merchant-all-title { margin-top:18px; }
 .merchant-item .merchant-region-time.is-active { color:var(--success); }
 @media(max-width:700px) { .merchant-sessions { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:640px) { .merchant-panel { padding:16px; } .merchant-heading { align-items:flex-start; flex-direction:column; } .merchant-grid { grid-template-columns:1fr; } }

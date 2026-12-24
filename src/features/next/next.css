@@ -28,6 +28,7 @@
 .next-use > span { min-width: 0; overflow-wrap: anywhere; }
 .next-use strong { margin-left: auto; flex-shrink: 0; font-weight: 500; color: var(--accent); font-variant-numeric: tabular-nums; }
 .next-uses small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+button.next-complete { margin-top: 6px; padding: 5px 12px; font-size: 11px; }
 .next-body details { margin-top: 8px; font-size: 11px; color: var(--muted); }
 @media (max-width: 480px) {
   .next-cards { padding: 16px; }

@@ -1,4 +1,5 @@
 import data from './merchants.json';
+import type {NextCard} from '../../domain/next-cards';
 import type {ScannedCard} from '../card-scanner/public';
 
 export const merchants=data.groups;
@@ -43,4 +44,17 @@ export function merchantListText(groups:ReturnType<typeof merchantProgress>,stat
   const selected=groups.filter(group=>group.status===status||(status==='needed'&&group.status==='unknown'));
   return [`떠돌이 상인 ${merchantStatusLabel[status]} · 5각에 필요한 카드 수 기준`,...selected.map(group=>
     `${group.region} (${group.merchant})${status==='complete'?'':`: ${[...group.needed.map(card=>`${card.name} ${card.remaining}장 부족`),...group.unknown.map(card=>`${card.name} 못 읽음`)].join(', ')}`}`)].join('\n');
+}
+
+/** Regions selling a card that is short for a next effect, in the order of the next-card list. */
+export function nextMerchants(groups:ReturnType<typeof merchantProgress>,collect:readonly NextCard[]) {
+  const order=new Map(collect.map((card,index)=>[card.id,index]));
+  return groups.map(group=>({...group,next:group.items.filter(item=>order.has(item.id)).map(item=>{
+    const index=order.get(item.id)!,[use]=collect[index].uses;
+    return {id:item.id,name:item.name,index,missing:use.missing,goal:use.goal};
+  }).sort((a,b)=>a.index-b.index)})).filter(group=>group.next.length>0).sort((a,b)=>a.next[0].index-b.next[0].index);
+}
+export function nextMerchantText(groups:ReturnType<typeof nextMerchants>) {
+  return ['떠돌이 상인 · 다음 효과에 필요한 카드',...groups.map(group=>
+    `${group.region} (${group.merchant}): ${group.next.map(card=>`${card.name} ${card.missing}장`).join(', ')}`)].join('\n');
 }
