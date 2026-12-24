@@ -9,3 +9,4 @@ export type {
   OwnedCard,
 } from '../../domain/growth';
 export {bookEffectActive} from '../../domain/growth-effects';
+export {primaryStatLabel, primaryStatsAreGrouped} from './stat-display';

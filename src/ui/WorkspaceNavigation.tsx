@@ -4,11 +4,13 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import StyleOutlined from '@mui/icons-material/StyleOutlined';
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 import AutoGraphOutlined from '@mui/icons-material/AutoGraphOutlined';
+import PlaylistAddCheckOutlined from '@mui/icons-material/PlaylistAddCheckOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 
-export type WorkspaceView = 'cards' | 'merchants' | 'growth' | 'raid';
+export type WorkspaceView = 'cards' | 'next' | 'merchants' | 'growth' | 'raid';
 const items = [
   { value: 'cards', label: '내 카드', icon: <StyleOutlined /> },
+  { value: 'next', label: '다음 카드', icon: <PlaylistAddCheckOutlined /> },
   { value: 'merchants', label: '떠돌이 상인', icon: <StorefrontOutlined /> },
   { value: 'growth', label: '도감작', icon: <AutoGraphOutlined /> },
   { value: 'raid', label: '레이드 카드', icon: <ShieldOutlined /> },

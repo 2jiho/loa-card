@@ -17,6 +17,7 @@
 | 프로그램 구조·의존 규칙 | [프로그램 구조](architecture.md), [App 모듈](app-decomposition.md) |
 | UI·테마 | [UI 설계](ui-design.md) |
 | 도감 계산 | [성장 계산](growth-optimizer.md) |
+| 다음 카드 | [다음 카드 계산](next-cards.md) |
 | 레이드 비교 | [레이드 계산](raid-cards.md) |
 | 지역별 카드 | [떠돌이 상인](merchant-alerts.md) |
 | 게임 데이터·모델 갱신 | [데이터 유지보수](data-maintenance.md) |
