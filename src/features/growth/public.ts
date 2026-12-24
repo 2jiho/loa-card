@@ -9,4 +9,5 @@ export type {
   OwnedCard,
 } from '../../domain/growth';
 export {bookEffectActive} from '../../domain/growth-effects';
+export type {CardUpgrades} from './complete-growth';
 export {primaryStatLabel, primaryStatsAreGrouped} from './stat-display';

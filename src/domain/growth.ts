@@ -32,7 +32,7 @@ function trusted(card: OwnedCard, master: GrowthCard) {
     n <= triangular(max) - triangular(a);
 }
 
-export function trustedInventory(master: GrowthMaster, cards: OwnedCard[]) {
+export function trustedInventory(master: Pick<GrowthMaster, 'cards'>, cards: OwnedCard[]) {
   const duplicates = new Set<string>(), owned = new Map<string, OwnedCard>();
   for (const card of cards) {
     if (owned.has(card.id)) duplicates.add(card.id);

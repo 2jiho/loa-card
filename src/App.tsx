@@ -21,7 +21,9 @@ import type {ScannedCard} from "./features/card-scanner/recognition/recognizer";
 import "./App.css";
 import {useLiveResults} from './features/use-live-results';
 import {loadCardCatalog} from './data/catalog';
-import {completeGrowth,undoGrowth} from './features/growth/complete-growth';
+import {completeCards,completeGrowth,undoGrowth} from './features/growth/complete-growth';
+import type {CardUpgrades} from './features/growth/public';
+import {defaultNextSettings} from './features/next/settings';
 import type {GrowthMaster} from './features/growth/optimizer';
 import type {GrowthSequenceStep} from './features/growth/growth-sequence';
 import {merchantCardIssues} from './features/merchants/merchant-progress';
@@ -112,6 +114,7 @@ function App() {
   const [query, setQuery] = useState("");
   const [inventoryFilter, setInventoryFilter] = useState<'owned'|'unowned'>('owned');
   const [resultView,setResultView]=useState<'cards'|'next'|'merchants'|'growth'|'raid'>('cards');
+  const [nextSettings,setNextSettings]=useState(defaultNextSettings);
   const [page,setPage]=useState(1);
   const [resetPending, setResetPending] = useState(false);
   const [csvPending,setCsvPending]=useState<{name:string;cards:ScannedCard[]}|null>(null);
@@ -363,9 +366,15 @@ function App() {
     setTimeout(() => URL.revokeObjectURL(object), 60000);
   }
   function markGrowthComplete(master: GrowthMaster, step: GrowthSequenceStep) {
+    applyGrowth(current => completeGrowth(current, master, step));
+  }
+  function markCardsComplete(master: GrowthMaster['cards'], upgrades: CardUpgrades) {
+    applyGrowth(current => completeCards(current, master, upgrades));
+  }
+  function applyGrowth(complete: (current: ScannerState) => ScannerState) {
     if (busy || !state || inventory.current !== state.cards) return;
     try {
-      const next = completeGrowth(state, master, step);
+      const next = complete(state);
       inventory.current = next.cards;
       setState(next);
       setActionError('');
@@ -507,10 +516,10 @@ function App() {
         inventoryFilter={inventoryFilter} onFilterChange={setInventoryFilter} page={page} onPageChange={setPage}
         state={state} rarityById={rarityById} artworkById={artworkById} />
       </section>
-      <section id="panel-next" role="tabpanel" aria-labelledby="view-next" hidden={activeView!=='next'}>{activeView==='next' && <NextCards cards={liveResults.cards} complete={unowned!==null} xp={liveResults.xp} artworkById={artworkById} />}</section>
-      <section id="panel-merchants" role="tabpanel" aria-labelledby="view-merchants" hidden={activeView!=='merchants'}>{activeView==='merchants' && <MerchantAlerts cards={liveResults.cards} busy={busy} complete={unowned!==null} rarityById={rarityById} onReview={showReview} />}</section>
+      <section id="panel-next" role="tabpanel" aria-labelledby="view-next" hidden={activeView!=='next'}>{activeView==='next' && <NextCards cards={liveResults.cards} complete={unowned!==null} busy={busy} xp={liveResults.xp} artworkById={artworkById} settings={nextSettings} onSettings={setNextSettings} onComplete={markCardsComplete} />}</section>
+      <section id="panel-merchants" role="tabpanel" aria-labelledby="view-merchants" hidden={activeView!=='merchants'}>{activeView==='merchants' && <MerchantAlerts cards={liveResults.cards} busy={busy} complete={unowned!==null} rarityById={rarityById} onReview={showReview} settings={nextSettings} />}</section>
       <section id="panel-growth" role="tabpanel" aria-labelledby="view-growth" hidden={activeView!=='growth'}>{activeView==='growth' && <GrowthPlanner cards={liveResults.cards} growthPoints={liveResults.xp} busy={busy} complete={unowned!==null} onComplete={markGrowthComplete} />}</section>
-      <section id="panel-raid" role="tabpanel" aria-labelledby="view-raid" hidden={activeView!=='raid'}>{activeView==='raid' && <RaidCards cards={liveResults.cards} complete={unowned!==null} xp={liveResults.xp} />}</section>
+      <section id="panel-raid" role="tabpanel" aria-labelledby="view-raid" hidden={activeView!=='raid'}>{activeView==='raid' && <RaidCards cards={liveResults.cards} complete={unowned!==null} xp={liveResults.xp} busy={busy} onComplete={markCardsComplete} />}</section>
     </AppShell>
   );
 }

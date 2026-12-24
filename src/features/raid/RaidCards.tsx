@@ -5,6 +5,7 @@ import { allRaidProgress, raidOverview, raidSetOrder, raidUpgrades, strongestEff
 import type { RaidRole } from './raid-ranking';
 import { RaidRecommendations } from './RaidRecommendations';
 import { RaidSetCard } from './RaidSetCard';
+import type { CardUpgrades } from '../growth/public';
 import './raid.css';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -15,7 +16,9 @@ import {loadRaidMaster} from '../../data/catalog';
 
 const elementMark = (element: Element | 'all' | null) => element === null ? '기타' : element === 'all' ? '모두' : ELEMENTS[element];
 
-export function RaidCards({ cards, complete, xp }: { cards: RaidOwned[]; complete: boolean; xp?: number }) {
+export function RaidCards({ cards, complete, xp, busy, onComplete }: {
+  cards: RaidOwned[]; complete: boolean; xp?: number; busy: boolean; onComplete: (cards: RaidMaster['cards'], upgrades: CardUpgrades) => void;
+}) {
   const [master, setMaster] = useState<RaidMaster | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -97,7 +100,7 @@ export function RaidCards({ cards, complete, xp }: { cards: RaidOwned[]; complet
                 : <span className="raid-list-registered">{p.registered} / {set.cardIds.length}장</span>}
             </button>;
           })}</div></div>
-          {selectedSet && <RaidSetCard key={selectedSet.id} set={selectedSet} master={master} progress={progressOf(selectedSet.id)} xp={xp} />}
+          {selectedSet && <RaidSetCard key={selectedSet.id} set={selectedSet} master={master} progress={progressOf(selectedSet.id)} xp={xp} busy={busy} onComplete={upgrades => onComplete(master.cards, upgrades)} />}
         </div></>}
   </section>;
 }
