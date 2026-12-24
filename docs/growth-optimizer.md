@@ -9,8 +9,12 @@ CSV는 이름·각수·카드수만 담는다. CSV를 불러올 때 보유 경�
 실링은 무제한으로 취급하고 예상 소모량만 표시한다.
 
 `public/growth/master.json`은 앱 카탈로그 420종, 도감 259개, 수집 효과 1,036개를 담는다.
-버전 `kr-2026-10-07`은 마스터 생성일이다. SeasonCard/SeasonCardBook은
+버전은 `kr-2026-12-23`이다. SeasonCard/SeasonCardBook은
 2026-10-03 로컬 추출본, SeasonCardEffect는 2026-10-07 같은 설치본의 데이터다.
+2026-12-23 업데이트에서 바뀐 도감 66개의 수집 능력치는 [공식 조정표](https://cdn-lostark.game.onstove.com/uploadfiles/35c15406db4047128a3b30f1a4d3d107.html)를
+옮긴 `tests/fixtures/part2-collection-stats.json`으로 반영했다(`scripts/apply-part2-collection-stats.mjs`).
+제압은 기량, 인내는 체력, 숙련은 힘·민첩·지능이 됐다. 기량의 ID `notice:skill`은 앱이 붙인 값이며
+클라이언트의 stat 번호가 아니다. 이 업데이트에서 추가된 카드 8종과 도감 2개는 아직 없다.
 소스 DB SHA-256을 기록하며, 이후 게임에서 추가된 데이터는 재생성이 필요하다.
 
 `python scripts/build-growth-data.py`가 ignored `work/client-assets/db`를 읽기 전용으로
