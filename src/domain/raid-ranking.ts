@@ -1,76 +1,121 @@
 import { nextRaidPlan, raidProgress } from './raid-progress';
-import type { Element, RaidEffect, RaidMaster, RaidOwned, RaidSet } from './raid-progress';
+import type { Element, RaidEffect, RaidMaster, RaidOwned, RaidPlan, RaidProgress, RaidSet, RaidStage } from './raid-progress';
 
-type SupportAssumption = { set: RaidSet; boost: number };
-export type RaidComparison = { set: RaidSet; total: number; maximum: number; boost: number; cardBoost: number; support?: SupportAssumption; xp: number; uncertain: boolean };
-const damageKeys = new Set(['stat:87', 'stat:88', 'stat:89', 'stat:91', 'stat:92', 'stat:93']);
-const alternativeSupportSets = new Set(['1020', '1005', '1006', '1016', '1026']);
+export type RaidRole = 'dealer' | 'support';
+type Strongest = Map<string, RaidEffect & { sets: RaidSet[] }>;
+/** `element` is the attribute the result comes from; null when no effect applies. */
+export type RaidDamage = { element: Element | null; boost: number; damage: number; weakness: number; keys: string[] };
+export type RaidResult = RaidDamage & { sets: RaidSet[]; xp: number; uncertain: boolean };
+export type RaidUpgrade = { set: RaidSet; stage: RaidStage; plan: RaidPlan; gain: number; boost: number };
 
-export function isAlternativeRaidSet(set: RaidSet) {
-  return set.role === 'support' && alternativeSupportSets.has(set.id);
+/** Each effect applies once, at its strongest; different effects apply together. */
+export function strongestEffects(progresses: { set: RaidSet; active: RaidStage[] }[]): Strongest {
+  const best: Strongest = new Map();
+  for (const { set, active } of progresses) for (const { effect } of active) {
+    const previous = best.get(effect.key);
+    if (!previous || effect.value > previous.value) best.set(effect.key, { ...effect, sets: [set] });
+    else if (effect.value === previous.value && !previous.sets.includes(set)) previous.sets.push(set);
+  }
+  return best;
 }
 
-/** Keep the primary recommendation visible; only strictly better alternatives merit a note. */
-export function raidRecommendationChoices(ranked: RaidComparison[], preferred?: RaidComparison) {
-  if (preferred) {
-    const better = ranked.filter(choice => choice.set.id !== preferred.set.id && choice.boost > preferred.boost + 1e-9);
-    return { primary: [preferred], alternatives: better.filter(choice => Math.abs(choice.boost - better[0].boost) < 1e-9) };
+/** Estimated damage increase, not an official formula.
+ * Dealer: the granted attribute with the largest increase including the boss weakness is used.
+ * Between the damage of that attribute and all-attribute damage only the higher counts: the notice
+ * states this for damage taken, and says nothing about damage dealt.
+ * Support: the party effect of the attribute the party attacks with, before weakness. */
+export function raidDamage(effects: Strongest, role: RaidRole, element: Element, weaknessBonus: number): RaidDamage {
+  const value = (key: string) => (effects.get(key)?.value ?? 0) / 10000;
+  if (role === 'support') {
+    const key = `party:${element}`, boost = value(key);
+    return { element: boost ? element : null, boost, damage: boost, weakness: 0, keys: boost ? [key] : [] };
   }
-  const primary = ranked.filter(choice => !isAlternativeRaidSet(choice.set));
-  const alternatives = ranked.filter(choice => isAlternativeRaidSet(choice.set) && choice.boost > (primary[0]?.boost ?? 0) + 1e-9);
-  return { primary, alternatives };
+  let best: RaidDamage = { element: null, boost: 0, damage: 0, weakness: 0, keys: [] };
+  for (const key of effects.keys()) {
+    if (!key.startsWith('grant:')) continue;
+    const granted = key.slice('grant:'.length) as Element;
+    const own = value(`damage:${granted}`), all = value('damage:all'), damage = Math.max(own, all);
+    const weakness = granted === element ? weaknessBonus / 100 : 0;
+    const boost = (1 + damage) * (1 + weakness) - 1;
+    if (best.element && boost <= best.boost) continue;
+    best = { element: granted, boost, damage, weakness,
+      keys: damage ? [key, all > own ? 'damage:all' : `damage:${granted}`] : [key] };
+  }
+  return best;
 }
 
-/** Damage-only comparison for neutral skills, with no other elemental modifiers.
- * Support assumes every party damage hit has the selected attack attribute.
- * Elemental support debuffs add to weakness; general party damage is separate.
- * Empirical model: https://www.inven.co.kr/board/lostark/4821/101866
- * Additional damage is additive with existing additional damage, not a final multiplier. */
-export function raidBoost(set: RaidSet, effects: RaidEffect[], weakness: Element, weaknessBonus: number, additionalDamage: number, support?: SupportAssumption) {
-  const amount = (key: string) => effects.filter(e => e.key === key).reduce((sum, e) => sum + e.value, 0) / 10000;
-  if (set.role === 'support') {
-    if (set.element === 'general') return amount('party-damage');
-    if (set.element !== weakness) return 0;
-    return amount('party-damage') / (1 + weaknessBonus / 100);
+/** The fewest sets that explain a result, preferring one set that gives several of its effects. */
+function sources(effects: Strongest, keys: string[]) {
+  const chosen: RaidSet[] = [];
+  for (const key of [...keys].reverse()) {
+    const sets = effects.get(key)!.sets;
+    if (sets.some(set => chosen.includes(set))) continue;
+    chosen.push(sets.find(set => keys.every(other => effects.get(other)!.sets.includes(set))) ?? sets[0]);
   }
-  const converted = effects.some(e => e.key === 'conversion');
-  const damage = converted ? effects.filter(e => damageKeys.has(e.key)).reduce((sum, e) => sum + e.value, 0) / 10000 : 0;
-  const supportElement = converted && support?.set.element === set.element ? support.boost : 0;
-  const supportGeneral = support?.set.element === 'general' ? support.boost : 0;
-  const elemental = 1 + (converted && set.element === weakness && weakness !== 'general' ? weaknessBonus / 100 : 0) + supportElement;
-  const extra = 1 + amount('stat:50') / (1 + additionalDamage / 100);
-  return (1 + damage) * elemental * extra * (1 + supportGeneral) - 1;
+  return chosen;
 }
 
-export function rankRaidSets(master: RaidMaster, owned: RaidOwned[], complete: boolean, role: 'dealer' | 'support',
-  weakness: Element, grow: boolean, weaknessBonus = 10, additionalDamage = 0,
-  prepared?: Map<string, ReturnType<typeof raidProgress>>): RaidComparison[] {
-  const results: RaidComparison[] = [];
-  for (const set of master.sets.filter(s => s.role === role)) {
-    const progress = prepared?.get(set.id) ?? raidProgress(set, master, owned, complete);
-    if (progress.selected.length !== set.slots) continue;
-    const maximum = grow ? progress.growth.total : progress.total;
-    // Do not recommend spending XP between milestones when the effect stays identical.
-    const milestone = Math.max(0, ...progress.thresholds.filter(t => t <= maximum));
-    const total = grow ? Math.max(progress.total, milestone) : progress.total;
-    const stages = set.stages.filter(s => s.count <= set.slots && s.awakening <= total);
-    const effects = stages.flatMap(s => s.effects);
-    const converted = effects.some(effect => effect.key === 'conversion');
-    const cardBoost = role === 'support' ? effects.filter(effect => effect.key === 'party-damage').reduce((sum, effect) => sum + effect.value, 0) / 10000
-      : raidBoost(set, effects, 'general', 0, additionalDamage);
-    // A partner's card must not make an inactive dealer deck look usable.
-    if (cardBoost <= 0 && !converted) continue;
-    const support = role === 'dealer' ? master.sets.filter(candidate => candidate.role === 'support' &&
-      (candidate.element === 'general' || (converted && candidate.element === set.element))).map(candidate => ({
-        set: candidate, boost: candidate.stages.filter(stage => stage.count <= candidate.slots && stage.awakening <= 30)
-          .flatMap(stage => stage.effects).filter(effect => effect.key === 'party-damage').reduce((sum, effect) => sum + effect.value, 0) / 10000,
-      })).sort((a, b) => raidBoost(set, effects, weakness, weaknessBonus, additionalDamage, b) - raidBoost(set, effects, weakness, weaknessBonus, additionalDamage, a))[0] : undefined;
-    const boost = raidBoost(set, effects, weakness, weaknessBonus, additionalDamage, support);
-    if (boost <= 0) continue;
-    const plan = grow && total > progress.total ? nextRaidPlan(progress.members.filter(m => m.status === 'known')
-      .map(m => ({ ...m, copies: m.copies ?? 0 })), total, set.slots) : null;
-    results.push({ set, total, maximum, boost, cardBoost, support, xp: plan?.xp ?? 0,
-      uncertain: grow ? progress.growth.uncertain : progress.unknown });
+export function allRaidProgress(master: RaidMaster, owned: RaidOwned[], complete: boolean) {
+  return master.sets.map(set => raidProgress(set, master, owned, complete));
+}
+
+/** XP to reach the stages behind a grown result. Cards shared by two sets are paid once. */
+function growthXp(progresses: RaidProgress[], sets: RaidSet[], keys: string[], effects: Strongest) {
+  const levels = new Map<string, { from: number; to: number }>();
+  for (const { set, active, members } of progresses) {
+    if (!sets.includes(set)) continue;
+    const needed = set.stages.filter(stage => !active.includes(stage) && keys.includes(stage.effect.key)
+      && stage.effect.value === effects.get(stage.effect.key)!.value);
+    for (const stage of needed) {
+      const plan = nextRaidPlan(members.filter(member => member.status === 'known').map(member => ({ ...member, copies: member.copies ?? 0 })), stage);
+      for (const { id, from, to } of plan?.selected ?? [])
+        levels.set(id, { from, to: Math.max(to, levels.get(id)?.to ?? 0) });
+    }
   }
-  return results.sort((a, b) => b.boost - a.boost || a.xp - b.xp || a.set.name.localeCompare(b.set.name, 'ko'));
+  const steps = new Map(progresses.flatMap(progress => progress.members).map(member => [member.card.id, member.card.steps]));
+  return [...levels].reduce((total, [id, { from, to }]) =>
+    total + steps.get(id)!.slice(from, to).reduce((xp, step) => xp + step.xp, 0), 0);
+}
+
+export function raidOverview(master: RaidMaster, owned: RaidOwned[], complete: boolean, role: RaidRole,
+  element: Element, weaknessBonus: number, progresses = allRaidProgress(master, owned, complete)): { current: RaidResult; growth: RaidResult } {
+  const now = strongestEffects(progresses);
+  const later = strongestEffects(progresses.map(progress => ({ set: progress.set, active: progress.growth.active })));
+  const before = raidDamage(now, role, element, weaknessBonus), after = raidDamage(later, role, element, weaknessBonus);
+  const current = { ...before, sets: sources(now, before.keys), xp: 0, uncertain: progresses.some(progress => progress.unknown) };
+  const uncertain = progresses.some(progress => progress.growth.uncertain);
+  if (after.boost <= before.boost + 1e-9) return { current, growth: { ...current, uncertain } };
+  const sets = sources(later, after.keys);
+  return { current, growth: { ...after, sets, xp: growthXp(progresses, sets, after.keys, later), uncertain } };
+}
+
+/** The first stage of each set that would raise the current result on its own. */
+export function raidUpgrades(master: RaidMaster, owned: RaidOwned[], complete: boolean, role: RaidRole,
+  element: Element, weaknessBonus: number, progresses = allRaidProgress(master, owned, complete)): RaidUpgrade[] {
+  const now = strongestEffects(progresses), before = raidDamage(now, role, element, weaknessBonus).boost;
+  const rows: RaidUpgrade[] = [];
+  for (const progress of progresses) {
+    if (progress.set.role !== role) continue;
+    for (const stage of progress.set.stages) {
+      if (progress.active.includes(stage)) continue;
+      const active = progress.set.stages.filter(other => other.count <= stage.count && other.awakening <= stage.awakening);
+      const boost = raidDamage(strongestEffects([...progresses, { set: progress.set, active }]), role, element, weaknessBonus).boost;
+      if (boost <= before + 1e-9) continue;
+      const plan = nextRaidPlan(progress.members, stage);
+      if (plan) rows.push({ set: progress.set, stage, plan, gain: boost - before, boost });
+      break;
+    }
+  }
+  return rows.sort((a, b) => a.plan.missing - b.plan.missing || a.plan.xp - b.plan.xp || b.gain - a.gain);
+}
+
+/** Sets that can matter most for the chosen attribute first, then the official order. */
+export function raidSetOrder(master: RaidMaster, role: RaidRole, element: Element): RaidSet[] {
+  const relevance = (set: RaidSet) => {
+    const effects = set.stages.map(stage => stage.effect);
+    const wanted = role === 'support' ? [`party:${element}`] : [`grant:${element}`, `damage:${element}`, 'damage:all'];
+    const value = Math.max(0, ...effects.filter(effect => wanted.includes(effect.key)).map(effect => effect.value + 1));
+    return value ? value + 1 : set.role === role ? 1 : 0;
+  };
+  return [...master.sets].sort((a, b) => relevance(b) - relevance(a));
 }
