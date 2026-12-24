@@ -2,7 +2,8 @@ import { normalizeOcrText } from "./ocr-normalization";
 export interface CatalogName {
   id: string;
   name: string;
-  rarity: number;
+  /** Missing only for announced cards whose grade has not been seen. */
+  rarity?: number;
   maxAwakening?: number;
   aliases?: string[];
 }

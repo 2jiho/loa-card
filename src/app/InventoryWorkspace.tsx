@@ -32,7 +32,7 @@ export function InventoryWorkspace(props: {
   page: number;
   onPageChange: (page: number) => void;
   state?: ScannerState | null;
-  rarityById: ReadonlyMap<string, number>;
+  rarityById: ReadonlyMap<string, number | undefined>;
   artworkById: ReadonlyMap<string, string | undefined>;
 }) {
   const {cards, unowned, query, onQueryChange, inventoryFilter, onFilterChange, page, onPageChange, state, rarityById, artworkById} = props;

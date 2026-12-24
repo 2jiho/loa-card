@@ -175,7 +175,7 @@ export async function runArtFail(options:{recordingId:string;signal:AbortSignal;
         if(result){
           const stage=diagnostic?.stages.find(item=>item.candidates[0]?.id===result.card.id);
           if(stage)await colourRow(result.card.id,stage.candidates[1]?.id,stage.candidates[0].correlation,stage.candidates[0].margin,null,true);
-          accepted++;acceptedColours.push({grade:result.card.rarity,colour,name:result.card.name,png:()=>png});featureAccepted.push([result.card.rarity,...rounded,...borderColour(data,upperRing).map(value=>Math.round(value*10)/10)]);continue;}
+          accepted++;acceptedColours.push({grade:result.card.rarity??-1,colour,name:result.card.name,png:()=>png});featureAccepted.push([result.card.rarity??-1,...rounded,...borderColour(data,upperRing).map(value=>Math.round(value*10)/10)]);continue;}
         if(!diagnostic?.stages.length)continue;
         // The stage that came closest.
         const stage=[...diagnostic.stages].sort((a,b)=>(b.candidates[0]?.correlation??-1)-(a.candidates[0]?.correlation??-1))[0];
