@@ -74,6 +74,26 @@ export function inputScale(width:number,height:number):number|null {
 }
 /** Frames without a window that use only the remembered scale before one full search. */
 export const FULL_SEARCH_AFTER = 5;
+/** Where the selected Growth tab is, relative to the header anchor, and the colour it is drawn in.
+ *
+ * The 2026-12-23 client removed the card equip tab: Growth moved left and lost its gold fill for a
+ * dim warm gradient. The card grid, header and scrollbar did not move. The earlier interface stays
+ * in the list because the recorded shares that scanner changes are replayed against show it.
+ * `selected` is the least share of pixels in the tab's colour: the template match ignores
+ * brightness, so the colour is what tells the selected tab from the other one. Measured on a
+ * 2560x1440 capture of the new interface: 0.205 selected, 0 not selected. */
+interface GrowthTab {
+  readonly image: string;
+  readonly dx: number;
+  readonly dy: number;
+  readonly selected: number;
+  readonly coloured: (r: number, g: number, b: number) => boolean;
+}
+const GROWTH_TABS: readonly GrowthTab[] = [
+  {image: 'growth-tab-2026-12.png', dx: -382, dy: -78, selected: .1, coloured: (r, _g, b) => r > b * 1.15 && r > 70},
+  {image: 'growth-tab.png', dx: -150, dy: -76, selected: .2, coloured: (r, g, b) => r > g * 1.08 && g > b * 1.25 && r > 100},
+];
+const GROWTH_WIDTH = 256, GROWTH_HEIGHT = 48;
 export interface DetectorPlatform {
   cv: CV;
   canvas: () => Raster;
@@ -97,15 +117,18 @@ export async function createDetector(platform?: DetectorPlatform, reuseExact = f
     } finally { bitmap.close(); }
   });
   const original = await anchor('header-anchor.png');
-  let growthOriginal: OpenCV.Mat;
-  try { growthOriginal = await anchor('growth-tab.png'); }
-  catch (error) { original.delete(); throw error; }
+  const growthOriginals: OpenCV.Mat[] = [];
+  try { for (const tab of GROWTH_TABS) growthOriginals.push(await anchor(tab.image)); }
+  catch (error) { original.delete(); for (const mat of growthOriginals) mat.delete(); throw error; }
   const grayAnchor = new cv.Mat();
   cv.cvtColor(original, grayAnchor, cv.COLOR_RGBA2GRAY);
   original.delete();
-  const growthAnchor = new cv.Mat();
-  cv.cvtColor(growthOriginal, growthAnchor, cv.COLOR_RGBA2GRAY);
-  growthOriginal.delete();
+  const growthTabs = GROWTH_TABS.map((tab, index) => {
+    const template = new cv.Mat();
+    cv.cvtColor(growthOriginals[index], template, cv.COLOR_RGBA2GRAY);
+    growthOriginals[index].delete();
+    return {...tab, template, cache: new ExactPixelCache<{score:number;coloured:number}>(1)};
+  });
   const templates=createDetectorTemplateCache((width,height)=>{
     const template=new cv.Mat();
     try {cv.resize(grayAnchor,template,new cv.Size(width,height),0,0,cv.INTER_AREA);return template;}
@@ -159,7 +182,37 @@ export async function createDetector(platform?: DetectorPlatform, reuseExact = f
   let globalCache = new ExactPixelCache<{score:number;x:number;y:number;scale:number}>(1);
   const globalCacheBytes = 8 * 1024 * 1024;
   const refinementCache = new ExactPixelCache<{score:number;x:number;y:number;scale:number}>(1);
-  const growthCache = new ExactPixelCache<{score:number;gold:number}>(1);
+  /** The match score of this Growth tab when it is there and selected, or null. */
+  const selectedTabScore = (video: HTMLVideoElement | HTMLImageElement | Raster, tab: typeof growthTabs[number],
+    at: {x:number;y:number;scale:number}, mediaWidth: number, mediaHeight: number): number | null => {
+    const gx = at.x + tab.dx * at.scale, gy = at.y + tab.dy * at.scale;
+    const width = GROWTH_WIDTH * at.scale, height = GROWTH_HEIGHT * at.scale;
+    if (gx < 0 || gy < 0 || gx + width > mediaWidth || gy + height > mediaHeight) return null;
+    const started = trace ? performance.now() : 0;
+    if (growthCanvas.width !== GROWTH_WIDTH) growthCanvas.width = GROWTH_WIDTH;
+    if (growthCanvas.height !== GROWTH_HEIGHT) growthCanvas.height = GROWTH_HEIGHT;
+    const context = rasterContext(growthCanvas);
+    context.globalCompositeOperation = 'copy';
+    context.drawImage(video, gx, gy, width, height, 0, 0, GROWTH_WIDTH, GROWTH_HEIGHT);
+    const pixels = context.getImageData(0, 0, GROWTH_WIDTH, GROWTH_HEIGHT), data = pixels.data;
+    const key = JSON.stringify([gx,gy,at.scale,mediaWidth,mediaHeight]);
+    const cached = reuseExact ? tab.cache.get(0, key, data) : undefined;
+    let score = 0, coloured = 0;
+    if (cached) ({score, coloured} = cached);
+    else {
+      for (let i = 0; i < data.length; i += 4) if (tab.coloured(data[i], data[i + 1], data[i + 2])) coloured++;
+      const source = cv.matFromImageData(pixels), gray = new cv.Mat(), result = new cv.Mat();
+      try {
+        cv.cvtColor(source, gray, cv.COLOR_RGBA2GRAY);
+        cv.matchTemplate(gray, tab.template, result, cv.TM_CCOEFF_NORMED);
+        score = (cv.minMaxLoc as (source: OpenCV.Mat) => OpenCV.MinMaxLoc)(result).maxVal;
+      } finally { source.delete(); gray.delete(); result.delete(); }
+      if (reuseExact) tab.cache.set(0, key, data, {score, coloured});
+    }
+    const share = coloured / (GROWTH_WIDTH * GROWTH_HEIGHT);
+    trace?.({stage:'growth',cached:!!cached,elapsedMs:performance.now()-started,growthScore:score,gold:share,gx,gy,tab:tab.image});
+    return score >= .8 && share >= tab.selected ? score : null;
+  };
   return {
     detect(video: HTMLVideoElement | HTMLImageElement | Raster): Layout | null {
       const coarseStarted=trace?performance.now():0;
@@ -348,63 +401,13 @@ export async function createDetector(platform?: DetectorPlatform, reuseExact = f
       if (!Number.isFinite(best.score)||!located(best,mediaWidth,mediaHeight)||best.score < 0.75){missed();previous=null;return null;}
       // The inventory title also appears outside Growth. Validate the selected tab.
       trace?.({stage:'refined',...best});
-      const gx = best.x - 150 * best.scale,
-        gy = best.y - 76 * best.scale;
-      if (
-        gx < 0 ||
-        gy < 0 ||
-        gx + 256 * best.scale > mediaWidth ||
-        gy + 48 * best.scale > mediaHeight
-      ){missed();return null;}
-      const growthStarted=trace?performance.now():0;
-      if(growthCanvas.width!==256)growthCanvas.width=256;
-      if(growthCanvas.height!==48)growthCanvas.height=48;
-      const gc = rasterContext(growthCanvas);
-      gc.globalCompositeOperation='copy';
-      gc.drawImage(
-        video,
-        gx,
-        gy,
-        256 * best.scale,
-        48 * best.scale,
-        0,
-        0,
-        256,
-        48,
-      );
-      const growthPixels = gc.getImageData(0, 0, 256, 48);
-      const gp = growthPixels.data;
-      const growthKey = JSON.stringify([gx,gy,best.scale,mediaWidth,mediaHeight]);
-      const cachedGrowth = reuseExact ? growthCache.get(0,growthKey,gp) : undefined;
-      let gold = 0;
       let growthScore = 0;
-      if (cachedGrowth) { gold=cachedGrowth.gold;growthScore=cachedGrowth.score; }
-      else {
-        for (let i = 0; i < gp.length; i += 4)
-          if (
-            gp[i] > gp[i + 1] * 1.08 &&
-            gp[i + 1] > gp[i + 2] * 1.25 &&
-            gp[i] > 100
-          )
-            gold++;
-        const gm = cv.matFromImageData(growthPixels),
-          gg = new cv.Mat(),
-          gr = new cv.Mat();
-        try {
-          cv.cvtColor(gm, gg, cv.COLOR_RGBA2GRAY);
-          cv.matchTemplate(gg, growthAnchor, gr, cv.TM_CCOEFF_NORMED);
-          growthScore = (
-            cv.minMaxLoc as (source: OpenCV.Mat) => OpenCV.MinMaxLoc
-          )(gr).maxVal;
-        } finally {
-          gm.delete();
-          gg.delete();
-          gr.delete();
-        }
-        if(reuseExact)growthCache.set(0,growthKey,gp,{score:growthScore,gold});
-      }
-      trace?.({stage:'growth',cached:!!cachedGrowth,elapsedMs:performance.now()-growthStarted,growthScore,gold:gold/(256*48),gx,gy});
-      if (growthScore < 0.8 || gold / (256 * 48) < 0.2){missed();return null;}
+      if (!growthTabs.some(tab => {
+        const score = selectedTabScore(video, tab, best, mediaWidth, mediaHeight);
+        if (score === null) return false;
+        growthScore = score;
+        return true;
+      })) {missed();return null;}
       previous = {x:best.x,y:best.y,scale:best.scale,width:mediaWidth,height:mediaHeight};
       // The coarse scale (one of the search scales) is what a later search reuses.
       if(!tracked)knownScale={scale:coarseScale,width:mediaWidth,height:mediaHeight};
@@ -425,7 +428,7 @@ export async function createDetector(platform?: DetectorPlatform, reuseExact = f
     dispose() {
       templates.dispose();
       grayAnchor.delete();
-      growthAnchor.delete();
+      for (const tab of growthTabs) tab.template.delete();
       growthCanvas.width = 0;
       growthCanvas.height = 0;
       if (gridCanvas) gridCanvas.width = gridCanvas.height = 0;gridFit = null;

@@ -20,7 +20,7 @@
 | `+N` 글리프 | `(89,143,50,22)` | 바깥 여유는 `matchCountPattern`의 위치 탐색 여유다. 글자 범위에 맞춰 줄이지 않는다. |
 | 각성 보석 | y 172부터 31px 띠에서 슬롯별 위치 탐색(`recognition/star-pattern.ts`) | 하단 고정 상자 `(14,176,112,24)`는 판독이 아니라 관측 식별 키용이다(`acquisition/field-pixel-regions.ts`, `acquisition/observation-pixels.ts`). |
 
-형태 템플릿은 에셋 기반이다: 보석 `stars.json`, 숫자 `counter-patterns.json`, 창 검출 앵커 `header-anchor.png`·`growth-tab.png`. 위치 기하만 고정 오프셋이다.
+형태 템플릿은 에셋 기반이다: 보석 `stars.json`, 숫자 `counter-patterns.json`, 창 검출 앵커 `header-anchor.png`·`growth-tab-2026-12.png`·`growth-tab.png`. 위치 기하만 고정 오프셋이다.
 
 ## 고정 요소의 위치
 

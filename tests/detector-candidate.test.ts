@@ -199,12 +199,12 @@ test('a Growth-only pixel change is revalidated with unchanged tracked header pi
     const input=fake.source();assert.ok(detector.detect(input as unknown as HTMLCanvasElement));
     assert.ok(detector.detect(input as unknown as HTMLCanvasElement));
     const native=fake.fake.nativeMatches,growth=fake.fake.growthMatches;
-    // Growth is x=450..705/y=124..171; the tracked header begins at y=168.
-    // Change only the non-overlapping rows, leaving header RGBA identical.
-    for(let y=124;y<168;y++)for(let x=450;x<706;x++)input.data.set([30,30,220,255],(y*input.width+x)*4);
+    // Growth is x=218..473/y=122..169 (2026-12-23 interface) or x=450..705/y=124..171 (earlier);
+    // the tracked header begins at y=168. Change only the rows above it, leaving header RGBA identical.
+    for(let y=122;y<168;y++)for(let x=218;x<706;x++)input.data.set([30,30,220,255],(y*input.width+x)*4);
     assert.equal(detector.detect(input as unknown as HTMLCanvasElement),null,'loss of the selected-tab gold evidence still rejects the frame');
     assert.equal(fake.fake.nativeMatches,native,'identical tracked header bytes can use the exact cache');
-    assert.equal(fake.fake.growthMatches,growth+1,'Growth bytes are independently compared and matched again');
+    assert.equal(fake.fake.growthMatches,growth+2,'Growth bytes of both interfaces are independently compared and matched again');
   }finally{detector.dispose();}
 });
 

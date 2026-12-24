@@ -25,6 +25,7 @@ Non-growing metadata is verified against the exact local SeasonCard primary key 
 OCR recognition: PaddlePaddle Korean PP-OCRv5 and PP-OCRv6 tiny ONNX (Apache-2.0), ONNX Runtime Web (MIT). Tesseract remains a selective OCR cross-check. License files are included here; pinned model sources and hashes are recorded in ocr/NOTICE-Paddle*.txt.
 
 Growth tab selection anchor: cropped game UI from a local screenshot (256x48), used only to verify the active Growth tab. Smilegate RPG UI asset, same provenance as the inventory header anchor. No full user screenshots are included.
+growth-tab-2026-12.png (added 2026-12-25): the same crop for the interface of the 2026-12-23 game update, from one user-provided 2560x1440 screenshot. Same ownership and use.
 
 stars.json retains only the gray and gold jewel exemplars used at runtime. Unused back-of-card and extra jewel references have been removed. Their removal does not change the provenance or rights of the remaining artwork-derived references.
 artwork-details.json: 388 client-atlas portrait descriptors; name, extra-copy counter and awakening jewels are excluded. Prepared by scripts/build-client-card-art.py. artwork/*.webp contains 160x234 client-art display thumbnails.
