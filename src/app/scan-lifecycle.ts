@@ -29,7 +29,7 @@ export interface ScanLifecycleDeps {
   setProgressRestored: Dispatch<SetStateAction<boolean>>;
   setPreparationState: Dispatch<SetStateAction<'loading' | 'ready' | 'error'>>;
   setBusy: Dispatch<SetStateAction<boolean>>;
-  setResultView: Dispatch<SetStateAction<'cards' | 'merchants' | 'growth' | 'raid'>>;
+  setResultView: Dispatch<SetStateAction<'cards' | 'next' | 'merchants' | 'growth' | 'raid'>>;
   setInventoryFilter: Dispatch<SetStateAction<'owned' | 'unowned'>>;
   setPage: Dispatch<SetStateAction<number>>;
   setEngineReady: Dispatch<SetStateAction<boolean>>;

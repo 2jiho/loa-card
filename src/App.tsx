@@ -31,6 +31,7 @@ import {unownedInventory} from './inventory-unowned';
 import {loadScanBackup,saveScanBackup,clearScanBackup,LegacyBackupChoice} from "./features/card-scanner/persistence/scan-backup";
 import {clearScanProgress,loadScanProgress,saveScanProgress} from "./features/card-scanner/persistence/progress-backup";
 import {userMessage} from "./shared/user-message";
+const NextCards = deferredPanel(async () => ({default:(await import('./features/next/NextCards')).NextCards}));
 const MerchantAlerts = deferredPanel(async () => ({default:(await import('./features/merchants/MerchantAlerts')).MerchantAlerts}));
 const GrowthPlanner = deferredPanel(async () => ({default:(await import('./features/growth/GrowthPlanner')).GrowthPlanner}));
 const RaidCards = deferredPanel(async () => ({default:(await import('./features/raid/RaidCards')).RaidCards}));
@@ -110,7 +111,7 @@ function App() {
   const [state, setState] = useState<ScannerState | null>(null);
   const [query, setQuery] = useState("");
   const [inventoryFilter, setInventoryFilter] = useState<'owned'|'unowned'>('owned');
-  const [resultView,setResultView]=useState<'cards'|'merchants'|'growth'|'raid'>('cards');
+  const [resultView,setResultView]=useState<'cards'|'next'|'merchants'|'growth'|'raid'>('cards');
   const [page,setPage]=useState(1);
   const [resetPending, setResetPending] = useState(false);
   const [csvPending,setCsvPending]=useState<{name:string;cards:ScannedCard[]}|null>(null);
@@ -506,6 +507,7 @@ function App() {
         inventoryFilter={inventoryFilter} onFilterChange={setInventoryFilter} page={page} onPageChange={setPage}
         state={state} rarityById={rarityById} artworkById={artworkById} />
       </section>
+      <section id="panel-next" role="tabpanel" aria-labelledby="view-next" hidden={activeView!=='next'}>{activeView==='next' && <NextCards cards={liveResults.cards} complete={unowned!==null} xp={liveResults.xp} artworkById={artworkById} />}</section>
       <section id="panel-merchants" role="tabpanel" aria-labelledby="view-merchants" hidden={activeView!=='merchants'}>{activeView==='merchants' && <MerchantAlerts cards={liveResults.cards} busy={busy} complete={unowned!==null} rarityById={rarityById} onReview={showReview} />}</section>
       <section id="panel-growth" role="tabpanel" aria-labelledby="view-growth" hidden={activeView!=='growth'}>{activeView==='growth' && <GrowthPlanner cards={liveResults.cards} growthPoints={liveResults.xp} busy={busy} complete={unowned!==null} onComplete={markGrowthComplete} />}</section>
       <section id="panel-raid" role="tabpanel" aria-labelledby="view-raid" hidden={activeView!=='raid'}>{activeView==='raid' && <RaidCards cards={liveResults.cards} complete={unowned!==null} xp={liveResults.xp} />}</section>
