@@ -15,7 +15,7 @@ import {MerchantSchedule} from './MerchantSchedule';
 import {useMerchantClock} from './use-merchant-clock';
 import {merchantSchedule,relativeKoreanTime,sessionTime} from './merchant-schedule';
 
-export function MerchantAlerts({cards,busy,complete=false,rarityById,onReview}:{cards:ScannedCard[];busy:boolean;complete?:boolean;rarityById?:ReadonlyMap<string,number>;onReview?:()=>void}) {
+export function MerchantAlerts({cards,busy,complete=false,rarityById,onReview}:{cards:ScannedCard[];busy:boolean;complete?:boolean;rarityById?:ReadonlyMap<string,number|undefined>;onReview?:()=>void}) {
   const now=useMerchantClock();
   const [filter,setFilter]=useState<'needed'|'complete'>('needed');
   const [copyMessage,setCopyMessage]=useState('');
@@ -46,7 +46,7 @@ export function MerchantAlerts({cards,busy,complete=false,rarityById,onReview}:{
   </section>;
 }
 
-function MerchantRegion({group,rarityById,now}:{group:ReturnType<typeof merchantProgress>[number];rarityById?:ReadonlyMap<string,number>;now:number}) {
+function MerchantRegion({group,rarityById,now}:{group:ReturnType<typeof merchantProgress>[number];rarityById?:ReadonlyMap<string,number|undefined>;now:number}) {
   const [open,setOpen]=useState(false);
   const contentId=useId();
   const schedule=merchantSchedule(group.id,now);

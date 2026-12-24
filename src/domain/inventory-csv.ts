@@ -12,7 +12,7 @@ export function parseCsvExperience(input: string): number | null {
 export type CsvCatalogCard = {
   id: string;
   name: string;
-  rarity: number;
+  rarity?: number;
   maxAwakening?: number;
   artwork?: string;
 };

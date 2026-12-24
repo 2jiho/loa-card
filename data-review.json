@@ -1,15 +1,15 @@
 {
-  "reviewedOn": "2026-10-10",
+  "reviewedOn": "2026-12-25",
   "scope": "Runtime metadata and cross references; not an exhaustive released-card audit.",
   "files": {
     "public/scanner/cards.json": {
-      "sha256": "c85adc49025357fb6d2f7020862171a0b5781dcb981e81243603ba00c496b72a"
+      "sha256": "b9a24df15288521cc0dff0d1288337af174f2301c39e37d4cf45975fc838cc0a"
     },
     "public/scanner/artwork-provenance.json": {
       "sha256": "cf934d44eb60110e93382c6a5961a403323843d4dbd298a7d8d1c402599a8b37"
     },
     "public/growth/master.json": {
-      "sha256": "02a61c9b1886379ee78c827d2a10a9830e51820c111ced535cd41ab1b9a2a5f5"
+      "sha256": "a2adfcb204f0c41cc5e2e983c22f19f8cf026a221264491700dcfd06266e4985"
     },
     "public/raid/master.json": {
       "sha256": "9836df7a539204355f5ab7efc2a6c02760a7d6d9ca1ba70a033d8367dbd65a2c"

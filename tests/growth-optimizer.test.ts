@@ -30,7 +30,9 @@ test('invalid experience and unknown targets reject the request', () => {
 const real: GrowthMaster = JSON.parse(readFileSync(new URL('../public/growth/master.json', import.meta.url), 'utf8'));
 test('production master covers every catalog card and references only valid IDs', () => {
   const catalog = JSON.parse(readFileSync(new URL('../public/scanner/cards.json', import.meta.url), 'utf8')).cards;
-  assert.deepEqual(new Set(real.cards.map(c => c.id)), new Set(catalog.map((c: { id: string }) => c.id)));
+  assert.deepEqual(new Set(real.cards.map(c => c.id)), new Set(catalog
+    .filter((c: { nameSource: string }) => !c.nameSource.startsWith('official-notice:')) // Costs are unknown.
+    .map((c: { id: string }) => c.id)));
   const ids = new Set(real.cards.map(c => c.id)), targets = new Set(real.targets.map(t => t.id));
   assert.equal(real.books.length, 259);
   for (const b of real.books) {
