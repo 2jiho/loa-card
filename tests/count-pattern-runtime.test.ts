@@ -73,7 +73,7 @@ test("runtime font atlas reads its labelled regression strips with compensated v
 });
 
 test("closed-set confidence avoids wrong counts on transformed regression strips", () => {
-  const confirmed = new Map<string, number>();
+  const confirmed = new Map<string, number>(), withText = new Map<string, number>();
   for (const sample of samples) for (const factor of [.65, .8, 1]) for (const brightness of [-18, 0, 18]) {
     const image = pixels(sample);
     for (let i = 0; i < image.length; i += 4) {
@@ -81,19 +81,23 @@ test("closed-set confidence avoids wrong counts on transformed regression strips
       for (let c = 0; c < 3; c++) image[i + c] = Math.max(0, Math.min(255, (image[i + c] - 128) * factor + 128 + brightness));
     }
     const pattern = matchCountPattern(image, patterns);
-    const reliability = countReliability({ stable: false, borderAlignment: .95,
-      awakening: 0, extraCopies: pattern.value, pattern });
-    if (reliability !== "unconfirmed") {
-      const key = `${factor}/${brightness}`;
+    const input = { stable: false, borderAlignment: .95, awakening: 0, extraCopies: pattern.value, pattern };
+    const key = `${factor}/${brightness}`;
+    if (countReliability({ ...input, iconPresent: true, patternOcrAgreed: pattern.value === sample.value, ocrConfirmedValue: sample.value }) !== "unconfirmed") {
+      withText.set(key, (withText.get(key) ?? 0) + 1);
+      assert.equal(pattern.value, sample.value, `${sample.name}: contrast ${factor}, brightness ${brightness}, with text`);
+    }
+    if (countReliability(input) !== "unconfirmed") {
       confirmed.set(key, (confirmed.get(key) ?? 0) + 1);
       assert.equal(pattern.value, sample.value, `${sample.name}: contrast ${factor}, brightness ${brightness}`);
     }
   }
   // Observed regression baselines by contrast, separately for each brightness.
   // This fixture shares the atlas source; these are not independent accuracy rates.
-  for (const [factor, minimum] of [[.65, 7], [.8, 32], [1, 34]] as const)
-    for (const brightness of [-18, 0, 18])
-      assert.ok((confirmed.get(`${factor}/${brightness}`) ?? 0) >= minimum,
+  // The patterns alone confirm only clear digits; a dimmed count needs the text reader to agree.
+  for (const [baseline, minimums] of [[confirmed, [[.65, 0], [.8, 4], [1, 23]]], [withText, [[.65, 7], [.8, 32], [1, 34]]]] as const)
+    for (const [factor, minimum] of minimums) for (const brightness of [-18, 0, 18])
+      assert.ok((baseline.get(`${factor}/${brightness}`) ?? 0) >= minimum,
         `unexpected loss of confirmed regression samples at contrast ${factor}, brightness ${brightness}`);
 });
 

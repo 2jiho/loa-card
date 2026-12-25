@@ -58,9 +58,22 @@ test("weak, obscured, contradictory, unknown or impossible single-frame counts s
   ]) assert.equal(countReliability(input), "unconfirmed");
 });
 
-test("moderate contrast can distinguish a closed-set count without lowering the matching floor", () => {
+test("a full-screen count under the clear score needs the text reader to agree", () => {
+  // Cards showing +15, lit up under the mouse: the patterns read 13 with a wide gap.
+  for (const [score, gap] of [[.335, .063], [.324, .057], [.339, .085]]) {
+    const glowing = { ...clear, borderAlignment: 1, iconPresent: true, pattern: { ...clear.pattern, score, gap } };
+    assert.equal(currentCountReliability(glowing), "unconfirmed");
+    assert.equal(currentCountReliability({ ...glowing, patternOcrAgreed: false, ocrConfirmedValue: 15 }), "unconfirmed");
+  }
+  const right = { ...clear, extraCopies: 15, iconPresent: true,
+    pattern: { ...clear.pattern, value: 15, candidate: 15, score: .382, gap: .046 } };
+  assert.equal(currentCountReliability({ ...right, patternOcrAgreed: true, ocrConfirmedValue: 15 }), "pattern-ocr");
+  assert.equal(currentCountReliability({ ...right, pattern: { ...right.pattern, score: .48 } }), "clear-pattern");
+});
+
+test("a resampled crop can distinguish a closed-set count at moderate contrast without lowering the matching floor", () => {
   const moderate = { ...clear, extraCopies: 15,
-    pattern: { ...clear.pattern, value: 15, candidate: 15, score: .357, gap: .037 } };
+    pattern: { ...clear.pattern, value: 15, candidate: 15, score: .357, gap: .037, contrastFloor: .22 } };
   assert.equal(countReliability(moderate), "distinct-pattern");
   assert.equal(countReliability({ ...moderate, pattern: { ...moderate.pattern, gap: .034 } }), "unconfirmed");
   assert.equal(countReliability({ ...moderate, pattern: { ...moderate.pattern, score: .399, gap: .035 } }), "unconfirmed");
