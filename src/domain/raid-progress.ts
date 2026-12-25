@@ -2,8 +2,9 @@ import type { GrowthCard } from './growth-types';
 
 export const ELEMENTS = { holy: '성', dark: '암', fire: '화', water: '수', earth: '토', lightning: '뇌', general: '일반' } as const;
 export type Element = keyof typeof ELEMENTS;
-/** `value` is in hundredths of a percent and is the final value of its stage, not an increment. */
-export type RaidEffect = { key: string; label: string; value: number };
+/** `value` is in hundredths of a percent and is the final value of its stage, not an increment.
+ * A `plain` effect is a number instead of a percentage, also in hundredths. */
+export type RaidEffect = { key: string; label: string; value: number; plain?: boolean };
 export type RaidStage = { count: number; awakening: number; effect: RaidEffect };
 export type RaidSet = { id: string; name: string; alias: string; role: 'dealer' | 'support' | 'other'; element: Element | 'all' | null; cardIds: string[]; stages: RaidStage[] };
 export type RaidMaster = { version: string; cards: GrowthCard[]; sets: RaidSet[] };
@@ -88,10 +89,21 @@ export function raidProgress(set: RaidSet, master: RaidMaster, owned: RaidOwned[
     unknown: members.some(member => member.status === 'unknown') };
 }
 
+/** Stages that are reached together, in order: some sets give several effects at one card count. */
+export function stageGroups(set: RaidSet) {
+  const groups: { stage: RaidStage; effects: RaidEffect[] }[] = [];
+  for (const stage of set.stages) {
+    const last = groups.at(-1);
+    if (last && last.stage.count === stage.count && last.stage.awakening === stage.awakening) last.effects.push(stage.effect);
+    else groups.push({ stage, effects: [stage.effect] });
+  }
+  return groups;
+}
+
 export const stageText = (stage: RaidStage) => `${stage.count}장${stage.awakening ? ` ${stage.awakening}각` : ''}`;
 
 export function effectText(effect: RaidEffect) {
-  return effect.key.startsWith('grant:') ? effect.label : `${effect.label} +${effect.value / 100}%`;
+  return effect.key.startsWith('grant:') ? effect.label : `${effect.label} +${effect.value / 100}${effect.plain ? '' : '%'}`;
 }
 
 export const elementLabel = (set: RaidSet) => set.element === null ? '기타' : set.element === 'all' ? '모든 속성' : `${ELEMENTS[set.element]}속성`;

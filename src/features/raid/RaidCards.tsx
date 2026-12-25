@@ -76,7 +76,7 @@ export function RaidCards({ cards, complete, xp, busy, onComplete }: {
       <p>여러 공격 속성이 있으면 보스 취약을 포함해 피해가 가장 많이 오르는 속성 하나를 써요. 속성 피해는 그 공격 속성이 있어야 적용돼요.</p>
       <p>퍼센트는 추정값이고 공식 계산식이 아니에요. 속성 피해와 보스 취약은 곱하고, ‘모든 속성 피해’는 해당 속성 피해와 비교해 높은 쪽만 써요. 스킬 자체의 속성과 파티의 서포터 효과는 넣지 않아요.</p>
       <p>성장은 새로 구할 카드가 가장 적은 조합을 고르고, 그중 경험치가 가장 적게 드는 조합을 골라요. 카드에 이미 넣은 경험치는 비용에서 빼지 않아요.</p>
-      <p>효과 수치는 <a href="https://lostark.game.onstove.com/News/Notice/Views/13623" target="_blank" rel="noreferrer">2026년 12월 23일 공지</a>의 조정표를 따랐어요. 이때 추가된 나침반·부적 카드의 세트 효과는 아직 없어요.</p>
+      <p>효과 수치는 <a href="https://lostark.game.onstove.com/News/Notice/Views/13623" target="_blank" rel="noreferrer">2026년 12월 23일 공지</a>의 조정표를 따랐어요. 이때 추가된 ‘모험가의 나침반’과 ‘수호의 부적’은 게임 도감 화면의 값이에요.</p>
       <p>데이터 {master?.version ?? '불러오는 중'}</p>
       </div>
     </Popover></div>

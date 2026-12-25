@@ -6,7 +6,8 @@ test("only individually sourced non-growing cards bypass jewel recognition", asy
   const cards = JSON.parse(await readFile("public/scanner/cards.json", "utf8")).cards;
   const special = cards.filter((c: { maxAwakening?: number }) => c.maxAwakening === 0);
   const onScreen = special.filter((c: { growthSource: string }) => c.growthSource === "game-screen:2026-12-25");
-  assert.deepEqual(onScreen.map((c: { name: string }) => c.name), ["특제 성운 나침반", "광휘의 별무리 부적"]);
+  assert.deepEqual(onScreen.map((c: { name: string }) => c.name), ["특제 성운 나침반", "광휘의 별무리 부적", "고급 원목 나침반", "특제 순은 나침반", "특제 황금 나침반",
+    "은은한 원석 부적", "영롱한 보석 부적", "영롱한 정령석 부적"]);
   assert.equal(special.length - onScreen.length, 23);
   for (const card of special) {
     if (!onScreen.includes(card)) {

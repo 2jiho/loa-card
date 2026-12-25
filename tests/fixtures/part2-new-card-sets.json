@@ -1,0 +1,36 @@
+{
+  "source": "game-screen:2026-12-25",
+  "note": "Transcribed from two in-game book screenshots taken after the 2026-12-23 update. Name colours and frames give the grade; the same book screen draws five jewels, filled or empty, on cards that can be awakened and none on these.",
+  "cards": [
+    {"name": "고급 원목 나침반", "rarity": 1},
+    {"name": "특제 순은 나침반", "rarity": 2},
+    {"name": "특제 황금 나침반", "rarity": 3},
+    {"name": "특제 성운 나침반", "rarity": 4},
+    {"name": "은은한 원석 부적", "rarity": 1},
+    {"name": "영롱한 보석 부적", "rarity": 2},
+    {"name": "영롱한 정령석 부적", "rarity": 3},
+    {"name": "광휘의 별무리 부적", "rarity": 4}
+  ],
+  "sets": [
+    {
+      "name": "모험가의 나침반",
+      "cards": ["고급 원목 나침반", "특제 순은 나침반", "특제 황금 나침반", "특제 성운 나침반"],
+      "stages": [
+        {"count": 1, "awakening": 0, "effects": ["선박 통상 운항 속도(노트) +1.00", "섬에서 이동 속도 +4.00%", "선박 내구도 수리 비용 감소 +5.00%"]},
+        {"count": 2, "awakening": 0, "effects": ["선박 통상 운항 속도(노트) +2.00", "섬에서 이동 속도 +6.00%", "선박 내구도 수리 비용 감소 +10.00%"]},
+        {"count": 3, "awakening": 0, "effects": ["선박 통상 운항 속도(노트) +3.00", "섬에서 이동 속도 +8.00%", "선박 내구도 수리 비용 감소 +15.00%"]},
+        {"count": 4, "awakening": 0, "effects": ["선박 통상 운항 속도(노트) +4.00", "섬에서 이동 속도 +10.00%", "선박 내구도 수리 비용 감소 +20.00%"]}
+      ]
+    },
+    {
+      "name": "수호의 부적",
+      "cards": ["은은한 원석 부적", "영롱한 보석 부적", "영롱한 정령석 부적", "광휘의 별무리 부적"],
+      "stages": [
+        {"count": 1, "awakening": 0, "effects": ["생활 채집 속도 +1.00%", "생활 기본 보상 획득률 +2.50%", "모든 생활 마스터리 스킬 레벨 +1"]},
+        {"count": 2, "awakening": 0, "effects": ["생활 채집 속도 +2.00%", "생활 기본 보상 획득률 +5.00%", "모든 생활 마스터리 스킬 레벨 +2"]},
+        {"count": 3, "awakening": 0, "effects": ["생활 채집 속도 +3.00%", "생활 기본 보상 획득률 +7.50%", "모든 생활 마스터리 스킬 레벨 +3"]},
+        {"count": 4, "awakening": 0, "effects": ["생활 채집 속도 +4.00%", "생활 기본 보상 획득률 +10.00%", "모든 생활 마스터리 스킬 레벨 +4"]}
+      ]
+    }
+  ]
+}

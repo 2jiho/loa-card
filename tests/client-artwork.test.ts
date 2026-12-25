@@ -27,7 +27,7 @@ test('every shipped portrait and display image has verified client provenance',(
  assert.equal(clientCards.length,420);
  assert.equal(catalog.cards.length,428);
  for(const card of catalog.cards)if(card.clientId===undefined){
-  assert.match(card.nameSource,/^(game-screen|official-notice):/);
+  assert.match(card.nameSource,/^game-screen:/);
   assert.equal(card.feature,undefined);assert.equal(card.artwork,undefined);
  }
  const refs=new Map<string,ArtworkReference>(provenance.cards.map((c:ArtworkReference)=>[c.id,c]));
