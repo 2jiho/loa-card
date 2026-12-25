@@ -10,6 +10,7 @@ import type { Box } from "../acquisition/detector";
 import { createNameReader } from "./name-reader";
 import type {NameOcrMetrics,NameRawResultPolicy,NameReading} from './name-reader';
 import { prepareContrastPattern, matchCountPattern, countContrastFloor, countStrongScore, countAgreementScale } from "./count-pattern";
+import { digitReaderAgreesUnanimously } from "./count-corroboration";
 import type { CountPattern } from "./count-pattern";import { nameMask } from "./name-pattern";
 import { createPortraitMatcher, screenExtraReferences } from "./portrait-matcher";
 import {loadPortraitCompetitors} from './portrait-competitors';
@@ -398,8 +399,9 @@ export async function createRecognizer(status: (message: string) => void, signal
       try {
         const digitValue = await reader.count(strip, maximum, diagnostic,budget);
         if (pattern.value !== null) {
-          diagnostic.patternOcrAgreed = digitValue === pattern.value;
-          diagnostic.reason = digitValue === pattern.value ? "숫자 패턴과 독립 숫자 OCR 일치"
+          const unanimous = digitValue === null && digitReaderAgreesUnanimously(pattern, diagnostic.readings, maximum);
+          diagnostic.patternOcrAgreed = digitValue === pattern.value || unanimous;
+          diagnostic.reason = diagnostic.patternOcrAgreed ? "숫자 패턴과 독립 숫자 OCR 일치"
             : digitValue === null ? "숫자 OCR 보강 근거 부족" : "숫자 패턴과 숫자 OCR 불일치";
         } else if (pattern.candidate !== null && digitValue === pattern.candidate &&
           // Full-screen thresholds scaled for the crop size (countAgreementScale): score 0.30 and
