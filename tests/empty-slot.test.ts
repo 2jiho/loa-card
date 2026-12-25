@@ -98,3 +98,13 @@ test('a cursor-covered back is rejected before structural border acceptance',()=
 
 // Existing public fixed-back motif; all cursor/occlusion pixels below are synthetic.
 const cursorBack=Float32Array.from(Buffer.from("HSAgIR0dICQdMSUbJR0dHR8fHxwkJCUlJSUlJicpKCcmJiYlJSUkIyUlJicnJicoKSsqKScnJicnJiUkJScmJigqKCgpLCsoKSkoJyYmJiQlJicoJycoKSowLyooKCgoKCcmJCUmJygoKCgpLi8wLSkoJygoJycjJycoKCgqKywwNDYvLCwqJygoKCYnKCgpKiwtMTI2NzIwLi4rKCgnJycoKiwuLTAwNjM0NDExLS4sKSgnKCgsLi4uLjQ1MzI0MS8vLi0rKCcoKy0vMi4xNDY2NjU0MDEyLi0pJyotLjEyNDI1Nzg4NzUxNTIwLiwoKy0vMjQ3NDc7NzU6NzM4NTEvLCkrLzAzNTg1OzY5NTg5NTg2MzAuKSouMTM2MTI5Mjw6MzcyNDc0Mi8pLC8xMzgxMTE0OjgzNDIzODYwLissMDIzMzAvNDI5NzQ0MTI0MzIvKyouNDw1NjY1Nzo4Nzg4Njk8MCwoJy0yNDs+PT08Ojs9PkBBOTEyLCcrLTExNTg7Ojk4OTs8OjwzMjAuKikrMjQzLDY2Ozg5Ojc1LTQzLywpKy4vMjMxLjU2Ojs2NS0wMjAuLioqLi4uLTAuMDQ5OjQwLjEvLi4tKSotLi8vLCwxMTQ0MTAtLi8uLi0oKiwuLS4vLS8qNTMsLy4vLy4uLisrLi0uLy8uLCstJysuLi4vLi4uKysuLi4vMDAxMzIyMzEvLy8uLi0sKy0uLi8vLzAxMDAxLy8uLi4tLSw=","base64"));
+/** The empty slot of the growth tab since the 2026-12-23 update, sampled from a scan. */
+const back2026=Uint8Array.from(Buffer.from('HyAiIyIiISUgLicfJyIhIiMiIB8hIiMlJCYnJygrKycnJiQjJCMiICEiJCUmJiYnKCgnKCgmJSUlIyIhIiUlJSYnJiYmLSwmJyYnJiUlJSIjJSYmJScnJyovLionKCYmJiUlIiQlJiYnKSgoKzIxLCgpKCcmJiUhJSYnJykqKiwwNTYwLCspKScnJSQmJicoKywsMDMxMjExKysqJyYmJCYnKCorLTEuMissMC8wLCoqJyYkJigqKi0uLzAsLS0tMS4uLCoqJyUnKSotLS8uMy0uLiw0Ly4tLCkoJicqLCwuLzA4NC8vNjkuLy4sKikmKCssLS4vNTo3MjE5OjQtLSwrKScoKywtMTEzOC86OTA4MjEvLiwpJygqKy4yLTExMTw5MDQuLDEuLCknKSwsLi8tLDAvOjcxMC0uMCwrKicpLzA9NDAyMjI3NTEyMy81Oi0sJicpMjI6QDo2NDU0NDY7QDguMScmKC8xMy8yMzM0MDA1MzMzLjAvLSUnJi4vLykuLzU0NDQuLSouLiwlJiYoKysuLSovMDc4MS4pLS4qJyYlJicoKywrLSsuNDYuLCwrKyooJiYlJygqKy0sLC0xMS0sKysqKCcmIyUmKSopKSorKTQwKiopKCcnJyYkJSYmKCoqKyoqKyoqKSkpKCYmJSIiJSYmJygpKy4xMC4rKSgnJiUkIiEiJCUlJygpKi0sKykoJiUkIyMhHyAhIiIkJCQkLSgkJSQiISAgHx8=','base64'));
+test('the empty slot of the 2026-12-23 update is one too, across exposure, noise and a cursor',()=>{
+ assert.equal(isEmptySlotVector(back2026),true);
+ for(const gain of[.8,1.2])assert.equal(isEmptySlotVector(Float32Array.from(back2026,v=>v*gain+5)),true);
+ assert.equal(isEmptySlotVector(Float32Array.from(back2026,(v,i)=>v+(i%3-1))),true,'video noise');
+ assert.equal(isEmptySlotVector(addCursor(Float32Array.from(back2026),6,12)),true);
+ assert.equal(isEmptySlotVector(addCursor(Float32Array.from(back2026),6,2)),false,'name band must remain intact');
+ assert.equal(isEmptySlotVector(Float32Array.from(back2026,(_,i)=>back2026[559-i])),false);
+});

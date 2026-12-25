@@ -5,6 +5,7 @@ import {createListTable,createStillClock,SLOT_EMPTY,SLOT_UNIDENTIFIED,SLOT_UNUSA
 import {planRow} from '../session/row-read-plan';
 import {createNameHold} from '../session/name-hold';
 import {settledFields} from '../acquisition/capture-quality';
+import {fullReadKey,readInFull} from '../session/full-read-ledger';
 import type {RowEvidence,RowEvidenceIdentity} from '../session/row-evidence';
 import type {ReadFieldValues} from '../session/field-acceptance';
 /** A card the reading named, with its reads in capture order. */
@@ -342,8 +343,9 @@ export function createRowReadSession(visuals:readonly RowReadVisual[],scrollStep
         // name lane on a copy; this crop is then accepted there, once.
         if(evidence&&whole&&backgroundNames&&names?.count&&!whole.identity.review.length&&
             evidence.countUnconfirmed({identity:whole.identity,values:whole.values,stable:fieldStable(slot),borderAlignment:cells[slot].alignment??0})){
-          const revision=cells[slot].fieldRevision;
-          if(revision&&(fullyRead.get(code)?.has(revision)||fullQueued.get(code)?.has(revision))){
+          // A look at rest counts apart only while the card is unconfirmed (it is what can confirm it).
+          const field=cells[slot].fieldRevision,atRest=fieldStable(slot)&&!done(code),revision=fullReadKey(field,atRest);
+          if(readInFull([fullyRead.get(code),fullQueued.get(code)],field,atRest)){
             // These field pixels were already read in full for this card, or are waiting for it.
             nameStats.countSame++;
             cards[code].observations.push({time,awakening:values?.awakening??null,extraCopies:null});

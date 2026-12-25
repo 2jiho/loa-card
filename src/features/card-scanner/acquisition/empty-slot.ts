@@ -1,6 +1,8 @@
-/** Reference sampled from the fixed unowned-card back, excluding the border.
- * A matching back is an empty slot, not a failed name reading. */
-const reference = Float32Array.from(atob("HSAgIR0dICQdMSUbJR0dHR8fHxwkJCUlJSUlJicpKCcmJiYlJSUkIyUlJicnJicoKSsqKScnJicnJiUkJScmJigqKCgpLCsoKSkoJyYmJiQlJicoJycoKSowLyooKCgoKCcmJCUmJygoKCgpLi8wLSkoJygoJycjJycoKCgqKywwNDYvLCwqJygoKCYnKCgpKiwtMTI2NzIwLi4rKCgnJycoKiwuLTAwNjM0NDExLS4sKSgnKCgsLi4uLjQ1MzI0MS8vLi0rKCcoKy0vMi4xNDY2NjU0MDEyLi0pJyotLjEyNDI1Nzg4NzUxNTIwLiwoKy0vMjQ3NDc7NzU6NzM4NTEvLCkrLzAzNTg1OzY5NTg5NTg2MzAuKSouMTM2MTI5Mjw6MzcyNDc0Mi8pLC8xMzgxMTE0OjgzNDIzODYwLissMDIzMzAvNDI5NzQ0MTI0MzIvKyouNDw1NjY1Nzo4Nzg4Njk8MCwoJy0yNDs+PT08Ojs9PkBBOTEyLCcrLTExNTg7Ojk4OTs8OjwzMjAuKikrMjQzLDY2Ozg5Ojc1LTQzLywpKy4vMjMxLjU2Ojs2NS0wMjAuLioqLi4uLTAuMDQ5OjQwLjEvLi4tKSotLi8vLCwxMTQ0MTAtLi8uLi0oKiwuLS4vLS8qNTMsLy4vLy4uLisrLi0uLy8uLCstJysuLi4vLi4uKysuLi4vMDAxMzIyMzEvLy8uLi0sKy0uLi8vLzAxMDAxLy8uLi4tLSw="), c => c.charCodeAt(0));
+const decode=(text:string)=>Float32Array.from(atob(text),c=>c.charCodeAt(0));
+/** References sampled from the fixed unowned-card back, excluding the border: before and since the
+ * 2026-12-23 update. A matching back is an empty slot, not a failed name reading. */
+const references=[decode("HSAgIR0dICQdMSUbJR0dHR8fHxwkJCUlJSUlJicpKCcmJiYlJSUkIyUlJicnJicoKSsqKScnJicnJiUkJScmJigqKCgpLCsoKSkoJyYmJiQlJicoJycoKSowLyooKCgoKCcmJCUmJygoKCgpLi8wLSkoJygoJycjJycoKCgqKywwNDYvLCwqJygoKCYnKCgpKiwtMTI2NzIwLi4rKCgnJycoKiwuLTAwNjM0NDExLS4sKSgnKCgsLi4uLjQ1MzI0MS8vLi0rKCcoKy0vMi4xNDY2NjU0MDEyLi0pJyotLjEyNDI1Nzg4NzUxNTIwLiwoKy0vMjQ3NDc7NzU6NzM4NTEvLCkrLzAzNTg1OzY5NTg5NTg2MzAuKSouMTM2MTI5Mjw6MzcyNDc0Mi8pLC8xMzgxMTE0OjgzNDIzODYwLissMDIzMzAvNDI5NzQ0MTI0MzIvKyouNDw1NjY1Nzo4Nzg4Njk8MCwoJy0yNDs+PT08Ojs9PkBBOTEyLCcrLTExNTg7Ojk4OTs8OjwzMjAuKikrMjQzLDY2Ozg5Ojc1LTQzLywpKy4vMjMxLjU2Ojs2NS0wMjAuLioqLi4uLTAuMDQ5OjQwLjEvLi4tKSotLi8vLCwxMTQ0MTAtLi8uLi0oKiwuLS4vLS8qNTMsLy4vLy4uLisrLi0uLy8uLCstJysuLi4vLi4uKysuLi4vMDAxMzIyMzEvLy8uLi0sKy0uLi8vLzAxMDAxLy8uLi4tLSw="),
+  decode("HyAiIyIiISUgLicfJyIhIiMiIB8hIiMlJCYnJygrKycnJiQjJCMiICEiJCUmJiYnKCgnKCgmJSUlIyIhIiUlJSYnJiYmLSwmJyYnJiUlJSIjJSYmJScnJyovLionKCYmJiUlIiQlJiYnKSgoKzIxLCgpKCcmJiUhJSYnJykqKiwwNTYwLCspKScnJSQmJicoKywsMDMxMjExKysqJyYmJCYnKCorLTEuMissMC8wLCoqJyYkJigqKi0uLzAsLS0tMS4uLCoqJyUnKSotLS8uMy0uLiw0Ly4tLCkoJicqLCwuLzA4NC8vNjkuLy4sKikmKCssLS4vNTo3MjE5OjQtLSwrKScoKywtMTEzOC86OTA4MjEvLiwpJygqKy4yLTExMTw5MDQuLDEuLCknKSwsLi8tLDAvOjcxMC0uMCwrKicpLzA9NDAyMjI3NTEyMy81Oi0sJicpMjI6QDo2NDU0NDY7QDguMScmKC8xMy8yMzM0MDA1MzMzLjAvLSUnJi4vLykuLzU0NDQuLSouLiwlJiYoKysuLSovMDc4MS4pLS4qJyYlJicoKywrLSsuNDYuLCwrKyooJiYlJygqKy0sLC0xMS0sKysqKCcmIyUmKSopKSorKTQwKiopKCcnJyYkJSYmKCoqKyoqKyoqKSkpKCYmJSIiJSYmJygpKy4xMC4rKSgnJiUkIiEiJCUlJygpKi0sKykoJiUkIyMhHyAhIiIkJCQkLSgkJSQiISAgHx8=")];
 function coarse(values: ArrayLike<number>) {
   const result=new Float32Array(140);
   for(let y=0;y<14;y++)for(let x=0;x<10;x++) {
@@ -14,7 +16,8 @@ function model(values: Float32Array) {
   const centered=values.map(value=>value-mean);
   return {centered,square:centered.reduce((sum,value)=>sum+value*value,0)};
 }
-const nativeModel=model(reference), coarseModel=model(coarse(reference));
+const backs=references.map(reference=>({reference,native:model(reference),coarse:model(coarse(reference))}));
+type Back=(typeof backs)[number];
 function fit(values:ArrayLike<number>,ref:ReturnType<typeof model>) {
   let total=0;for(let i=0;i<values.length;i++)total+=values[i];
   const mean=total/values.length;let dot=0,energy=0;
@@ -27,11 +30,11 @@ function fit(values:ArrayLike<number>,ref:ReturnType<typeof model>) {
  * intact. Only remove one small localized region, never the name band, then
  * require the remaining full motif to agree more strictly than a normal back.
  * Unrelated artwork, large overlays and distributed errors remain unknown. */
-function matchesOutsideCursor(values:ArrayLike<number>,native:NonNullable<ReturnType<typeof fit>>) {
+function matchesOutsideCursor(values:ArrayLike<number>,back:Back,native:NonNullable<ReturnType<typeof fit>>) {
   let mean=0;for(let i=0;i<values.length;i++)mean+=values[i];mean/=values.length;
   const excluded=new Set<number>();let left=20,right=-1,top=28,bottom=-1,brightest=0,borderNoise=0;
   for(let i=0;i<values.length;i++) {
-    const error=values[i]-mean-native.gain*nativeModel.centered[i];
+    const error=values[i]-mean-native.gain*back.native.centered[i];
     if(!Number.isFinite(error))return false;
     if(Math.abs(error)<=10)continue;
     const x=i%20,y=Math.floor(i/20);
@@ -47,24 +50,26 @@ function matchesOutsideCursor(values:ArrayLike<number>,native:NonNullable<Return
   if(!excluded.size||brightest<25)return false;
   const remaining=new Float32Array(values.length-excluded.size),expected=new Float32Array(remaining.length);
   for(let i=0,at=0;i<values.length;i++)if(!excluded.has(i)) {
-    remaining[at]=values[i];expected[at++]=reference[i];
+    remaining[at]=values[i];expected[at++]=back.reference[i];
   }
   const matched=fit(remaining,model(expected));
   return !!matched&&matched.gain>=.6&&matched.gain<=1.5&&matched.correlation>=.97&&matched.residual<=1.5;
 }
 export function isEmptySlotVector(values: ArrayLike<number>) {
-  if(values.length!==reference.length)return false;
-  const native=fit(values,nativeModel);
+  return backs.some(back=>values.length===back.reference.length&&matchesBack(values,back));
+}
+function matchesBack(values:ArrayLike<number>,back:Back) {
+  const native=fit(values,back.native);
   if(!native||native.gain<.6||native.gain>1.5)return false;
   if(native.correlation>=.94&&native.residual<=2)return true;
   // Video block noise disturbs fine pixels in the dark card back. Compare the
   // same fixed motif at a second scale, retaining a native-detail error cap so
   // averaging cannot erase an unrelated picture into an apparent empty slot.
   if(native.correlation>=.9&&native.residual<=3) {
-    const smooth=fit(coarse(values),coarseModel);
+    const smooth=fit(coarse(values),back.coarse);
     if(smooth&&smooth.correlation>=.96&&smooth.gain>=.6&&smooth.gain<=1.5&&smooth.residual<=1.75)return true;
   }
-  return matchesOutsideCursor(values,native);
+  return matchesOutsideCursor(values,back,native);
 }
 
 export function emptySlotVector(rgba: ArrayLike<number>, width: number, height: number) {
