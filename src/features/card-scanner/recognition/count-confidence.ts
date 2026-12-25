@@ -162,7 +162,10 @@ export function countReliability(input: {
     if (pattern.score >= .4 && pattern.gap >= .035) return "clear-pattern";
     // Contrast is not a recognition probability. Moderate contrast can still
     // distinguish one of the 15 patterns if both absolute and relative gaps hold.
-    if (pattern.gap >= .035 && pattern.gap / pattern.score >= .10) return "distinct-pattern";
+    // Not on a full-screen crop: a card lit up under the mouse read +15 as 13 (scores .32 to .34,
+    // gaps up to .085), so a score that low needs the text reader to agree (corroboratedCount above).
+    // A resampled crop scores lower on every card and keeps this rule.
+    if (pattern.contrastFloor !== undefined && pattern.gap >= .035 && pattern.gap / pattern.score >= .10) return "distinct-pattern";
     if (input.repeatedCount) return "repeated-pattern";
   }
   return "unconfirmed";
