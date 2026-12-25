@@ -12,7 +12,9 @@ import styles from '../scan-monitor.css?inline';
 type PipApi={requestWindow(options:{width:number;height:number}):Promise<Window>};
 type Props={state:ScanMonitorState|null;busy:boolean;sharing:boolean;engineReady?:boolean;onStop:()=>void;
   /** In the separate progress window: the panel takes the window and the list map its free height. */
-  fill?:boolean};
+  fill?:boolean;
+  /** After the share: cards whose values the person can choose on the page to finish the scan. */
+  manualCount?:number};
 
 
 /** The list map's height on the page. In the separate progress window it fills the window's height. */
@@ -53,18 +55,19 @@ function MonitorListMap({map,sharing,fill}:{map:ListGuidanceMap;sharing:boolean;
   </div>;
 }
 
-export function ScanMonitorPanel({state:input,busy,sharing,engineReady,onStop,fill}:Props) {
+export function ScanMonitorPanel({state:input,busy,sharing,engineReady,onStop,fill,manualCount=0}:Props) {
   const state=input?projectScanMonitorState(input):null;
   const preparing=!!busy&&!sharing&&engineReady===false;
   const baseOutcome=scanMonitorOutcome(state,{busy,sharing});
   const outcome=preparing?{...baseOutcome,kind:'active' as const,header:'준비 중',message:'스캔을 준비하고 있어요',
     detail:'준비가 끝나면 게임의 카드 성장 탭 화면을 공유해 주세요.'}:baseOutcome;
   const count=state?.currentRunRead??0,total=state?.expected;
-  const action=preparing?{message:'스캔을 준비하고 있어요',ready:false}:monitorAction(outcome,sharing,state);
+  const action:ReturnType<typeof monitorAction>=preparing?{message:'스캔을 준비하고 있어요',ready:false}
+    :manualCount?{message:`카드 ${manualCount}종만 직접 확인하면 끝나요`,ready:true}:monitorAction(outcome,sharing,state);
   return <section className={'scan-monitor'+(fill?' is-fill':'')} aria-label="스캔 진행 상황">
     <header><strong>LoaCard <small>스캔 진행</small></strong><span>{outcome.header}</span></header>
     <div className={'monitor-action '+(action.ready?'is-ready':'')} role="status"><strong>{action.message}</strong></div>
-    <p className="monitor-pending">{outcome.detail??''}</p>
+    <p className="monitor-pending">{action.hint??outcome.detail??''}</p>
     {!preparing&&<div className="monitor-total"><span>읽기 완료</span><strong>{count}<small> / {total??'—'}종</small></strong></div>}
     {/* Kept after the share too, so the window does not jump when the scan ends. */}
     {!preparing&&(busy||!!state)&&(()=>{const collected=state?.currentRunNames??count,missing=total==null?null:Math.max(0,total-collected);

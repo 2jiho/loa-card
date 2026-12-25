@@ -15,6 +15,9 @@ import {scanHasInputWarnings} from './features/card-scanner/session/scan-monitor
 import {previewFinalizationStatus} from './features/card-scanner/ui/preview-finalization-status';
 import {monotonicNow} from './features/card-scanner/capture/monotonic-clock';
 import {ScanAttention} from './features/card-scanner/ui/ScanAttention';
+import {ManualCounts} from './features/card-scanner/ui/ManualCounts';
+import {completeWithManualCounts,manualCountCards} from './features/card-scanner/session/manual-counts';
+import type {ManualCount} from './features/card-scanner/session/manual-counts';
 import {knownReviewCardCount} from './features/card-scanner/ui/review-display';
 import type {ScannerState} from "./features/card-scanner/orchestration/scanner";
 import type {ScannedCard} from "./features/card-scanner/recognition/recognizer";
@@ -314,6 +317,16 @@ function App() {
     setState(replacedState); setReplacedState(null); setError(''); setActionError('');
   }
 
+  /** The person gave the values the finished scan could not confirm: it is complete, and saved like any other. */
+  function finishWithManualCounts(values: ReadonlyMap<string, ManualCount>) {
+    if (busy || !state) return;
+    try {
+      const next = completeWithManualCounts(state, values);
+      inventory.current = next.cards; scanMonitorStore.clear();
+      clearScanIncomplete(); setReplacedState(null); setState(next); setActionError('');
+    } catch (e) { setActionError(userMessage(e, '확인한 값을 저장하지 못했어요.')); }
+  }
+
   function stopSharing() {
     closeWindowShare({guard:shareAttempt.current, controller, engineReady:engineReadyRef, stream, setSharing});
   }
@@ -406,6 +419,8 @@ function App() {
   // every scan. Values not read yet still show as '?'; the saved list keeps every review reason.
   const displayCards = busy ? cards.map(card=>card.review.length ? {...card,review:[]} : card)
     : cards.map(card=>uncertainIds.has(card.id)&&!card.review.length ? {...card,review:['각성·장수 확인']} : card);
+  const manualCards = busy || sharing || !scanIncomplete ? [] : manualCountCards(state);
+  const manualIds = new Set(manualCards.map(card=>card.id));
   const reviewCards = displayCards.filter((c) => c.review.length > 0);
   const knownReviewCards = knownReviewCardCount(reviewCards,missingCards);
   const review = reviewCards.length + missingCards.length;
@@ -444,6 +459,7 @@ function App() {
     : readinessStatus ? readinessStatus.description
     : busy && workPhase==='cleanup' ? "마무리하고 있어요. 잠시만 기다려 주세요."
     : busy && workPhase==='verifying' ? "읽은 카드 수가 보관함 수량과 맞는지 확인하고 있어요."
+    : manualCards.length ? `카드 ${manualCards.length}종의 각성·장수만 남았어요. 아래에서 확인하면 스캔이 끝나요.`
     : !busy && scanIncomplete ? "스캔을 끝까지 확인하지 못했어요. 화면 공유를 다시 시작해 목록을 처음부터 스캔해 주세요."
     : state?.autoStopped&&!busy ? "모든 카드의 이름·각성·장수를 읽고 보관함 수량과 맞춰 봤어요. 그래서 화면 공유를 끝냈어요."
     : state?.autoStopped&&busy ? "목록을 끝까지 받아 화면 공유를 끝냈어요. 아직 못 읽은 각성·장수를 마저 읽고 있어요."
@@ -458,7 +474,7 @@ function App() {
     <AppShell activeView={activeView} onViewChange={setResultView}
       onBrandClick={()=>{setResultView('cards');setInventoryFilter('owned');setQuery('');setPage(1);}}
       resultsReady={resultsReady} cardCount={cards.length}
-      navHint={busy ? '읽은 카드부터 각 메뉴에 반영해요.' : review > 0 || nameIssues.length > 0 ? '다시 확인할 카드가 있어요. 목록을 다시 스캔해 주세요.' : !cards.length ? '스캔하거나 CSV를 불러오면 시작할 수 있어요.' : undefined}
+      navHint={busy ? '읽은 카드부터 각 메뉴에 반영해요.' : manualCards.length ? '장수를 직접 확인하면 다른 메뉴를 쓸 수 있어요.' : review > 0 || nameIssues.length > 0 ? '다시 확인할 카드가 있어요. 목록을 다시 스캔해 주세요.' : !cards.length ? '스캔하거나 CSV를 불러오면 시작할 수 있어요.' : undefined}
       busy={busy} csvReading={csvReading} engineReady={engineReady} backupStatus={backupStatus} catalogVersion={catalogVersion}
       guideOpen={guideOpen} onGuideOpen={()=>setGuideOpen(true)} onGuideClose={()=>setGuideOpen(false)}>
       {actionError && <p className="error" role="alert">{actionError}<button className="text-button" onClick={() => setActionError('')}>닫기</button></p>}
@@ -487,7 +503,7 @@ function App() {
         onSaveCsv={saveCsv} onCsvFile={file=>void readCsv(file)}
         cardsLength={cards.length} scanIncomplete={scanIncomplete} csvReviewCount={csvReviewCount}
         csvIssues={csvIssues} state={state}
-        scanIncompleteReasons={scanIncompleteReasons} progressRestored={progressRestored}
+        scanIncompleteReasons={scanIncompleteReasons} manualCount={manualCards.length} progressRestored={progressRestored}
         savedBackupAvailable={savedBackupAvailable} onRestoreBackup={()=>void restoreBackup()}
         replacedAvailable={!!replacedState} onRestoreReplaced={restoreReplaced}
         preparationMessage={preparationMessage} onRetryPreparation={()=>setPreparationAttempt(value=>value+1)}
@@ -510,7 +526,8 @@ function App() {
       {!!state?.droppedFrames && <p className="notice" role="alert">일부 화면을 놓쳤어요. 화면 공유를 끝낸 뒤 처음부터 다시 스캔해 주세요.</p>}
       {!busy && !state?.droppedFrames && (state?.unresolvedObservations??0)>0 && nameIssues.length===0 && <p className="notice" role="alert">어느 카드인지 알아보지 못한 화면이 있어요. 처음부터 다시 스캔해 주세요.</p>}
       {scanSummary}
-      <ScanAttention cards={reviewCards} unknown={sharing || busy ? nameIssues : []} discarded={!sharing && !busy ? nameIssues : []} missing={missingCards} artworkById={artworkById} guidance={state?.listGuidance}
+      <ManualCounts key={manualCards.map(card=>card.id).join()} cards={manualCards} artworkById={artworkById} onComplete={finishWithManualCounts}/>
+      <ScanAttention cards={reviewCards.filter(card=>!manualIds.has(card.id))} unknown={sharing || busy ? nameIssues : []} discarded={!sharing && !busy ? nameIssues : []} missing={missingCards} artworkById={artworkById} guidance={manualCards.length?undefined:state?.listGuidance}
         sharing={sharing} busy={busy} queued={state?.queued} activeReadings={state?.activeReadings}/>
       <InventoryWorkspace cards={displayCards} unowned={unowned} query={query} onQueryChange={setQuery}
         inventoryFilter={inventoryFilter} onFilterChange={setInventoryFilter} page={page} onPageChange={setPage}

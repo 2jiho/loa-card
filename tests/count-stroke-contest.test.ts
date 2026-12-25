@@ -5,8 +5,7 @@ import {matchCountPattern,prepareContrastPattern} from '../src/features/card-sca
 import {currentCountReliability} from '../src/features/card-scanner/recognition/count-confidence.ts';
 
 const patterns=(JSON.parse(readFileSync('public/scanner/counter-patterns.json','utf8')) as {patterns:{value:number;bits:string;pixels:number}[]}).patterns.map(prepareContrastPattern);
-/** Brightness of the count strip (x 89, y 143, 50x22) of two resampled 1920x1080 crops, copied
- * at 16 levels by hand: a few pixels of `six` may differ from the crop. */
+/** Brightness of the count strip (x 89, y 143, 50x22) of two resampled 1920x1080 crops, 16 levels. */
 const strips=JSON.parse(readFileSync('tests/fixtures/count-stroke-contest.json','utf8')) as Record<'six'|'five',string[]>;
 function read(strip:readonly string[],set=patterns) {
   const image=new Uint8ClampedArray(140*210*4);
