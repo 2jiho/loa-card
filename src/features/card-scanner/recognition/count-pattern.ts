@@ -22,6 +22,9 @@ export interface CountPatternReading {
   /** For a crop narrower than 100 pixels: the factor on the score a candidate needs when an
    * independent digit OCR read the same value (countAgreementScale). Absent: as contrastFloor. */
   agreementScale?: number;
+  /** Resampled crops only: how well the strokes that tell the winner from its closest rival fit the
+   * winner (about 1) rather than the rival (about 0); see strokeContest. Absent: no rival to compare. */
+  strokeContest?: number;
 }
 export function prepareContrastPattern(pattern: CountPattern): ContrastPattern {
   const bytes = Uint8Array.from(atob(pattern.bits), c => c.charCodeAt(0));
@@ -143,7 +146,8 @@ export function matchCountPattern(rgba: ArrayLike<number>, patterns: ContrastPat
   const settled = reading.gap >= .035 && (reading.score >= .4 || (minContrast !== .30 && reading.gap / reading.score >= .10));
   if (reading.value === null || reading.value < 2 || reading.value > 9 || settled) return reading;
   const white = matchCountIn(rgba, patterns, offsetY, maximum, requireIcon, minContrast, strongScore, agreementScale, true);
-  return white.value === reading.value && white.gap > reading.gap ? white : reading;
+  return white.value === reading.value && white.gap > reading.gap
+    ? { ...white, ...(reading.strokeContest === undefined ? {} : { strokeContest: reading.strokeContest }) } : reading;
 }
 function matchCountIn(rgba: ArrayLike<number>, patterns: ContrastPattern[], offsetY: number, maximum: number, requireIcon: boolean, minContrast: number, strongScore: number, agreementScale: number, whiteness: boolean): CountPatternReading {
   const rejected = (reason: string): CountPatternReading => ({ value: null, candidate: null, score: 0, gap: 0, reason });
@@ -194,11 +198,52 @@ function matchCountIn(rgba: ArrayLike<number>, patterns: ContrastPattern[], offs
     : gap < .018 ? "장수 패턴 후보 간 차이 부족"
     : placements.has(best[0]) && supersetStrokesVisible(gray,placements.get(best[0])!,placements,best[0],minContrast,scores) ? COUNT_SUPERSET_STROKES
     : "장수 전체 패턴 일치";
+  const contest = reason === "장수 전체 패턴 일치" && minContrast !== .30 && !whiteness
+    ? strokeContest(gray, best[0], scores, placements) : null;
   return { value: reason === "장수 전체 패턴 일치" ? best[0] : null,
     candidate: best[0], score: best[1], gap, reason,
     ...(reason === COUNT_UNEXPLAINED_TRAILING_GLYPH && strongScore !== .45 ? { strongScore } : {}),
     ...(minContrast !== .30 ? { contrastFloor: minContrast } : {}),
+    ...(contest === null ? {} : { strokeContest: contest }),
     ...(agreementScale !== 1 && agreementScale !== .22 / .30 ? { agreementScale } : {}) };
+}
+
+/** The mean contrast over a whole number hides the few strokes that tell 5 from 6. For every rival
+ * within 0.7 of the winner's score, look only at the pixels that are ink in one of the two and not
+ * within a pixel of the other's ink (resampling blurs those), on the brightness scale between the
+ * strokes and the outline both share. The result is the lowest agreement with the winner over all
+ * rivals: about 1 when the winner is drawn, about 0 when the rival is. Null: nothing to compare. */
+function strokeContest(gray:Float32Array,winner:number,scores:ReadonlyMap<number,number>,
+  placements:ReadonlyMap<number,{pattern:ContrastPattern;dx:number;dy:number}>):number|null {
+  const own=placements.get(winner);
+  if(!own)return null;
+  const at=(positions:readonly number[],dx:number,dy:number)=>positions.map(p=>p+dy*50+dx).filter(p=>p<gray.length);
+  const near=(set:ReadonlySet<number>,p:number)=>{
+    for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)if(set.has(p+y*50+x))return true;
+    return false;
+  };
+  const mean=(positions:readonly number[])=>positions.reduce((sum,p)=>sum+gray[p],0)/positions.length;
+  const ink=at(own.pattern.foreground,own.dx,own.dy),inkSet=new Set(ink),shadow=new Set(at(own.pattern.outline,own.dx,own.dy));
+  let worst:number|null=null;
+  for(const [value,score] of scores){
+    const rival=placements.get(value);
+    if(value===winner||!rival||score<.7*scores.get(winner)!)continue;
+    // At the rival's own best place and at the winner's: the '+' fixes where the number stands.
+    for(const {dx,dy} of [rival,own]){
+      const other=at(rival.pattern.foreground,dx,dy),otherSet=new Set(other);
+      const onlyOwn=ink.filter(p=>!near(otherSet,p)),onlyOther=other.filter(p=>!near(inkSet,p));
+      const count=onlyOwn.length+onlyOther.length;
+      if(count<4)continue;
+      const bothInk=ink.filter(p=>otherSet.has(p)),bothShadow=at(rival.pattern.outline,dx,dy).filter(p=>shadow.has(p));
+      if(bothInk.length<6||bothShadow.length<6)continue;
+      const bright=mean(bothInk),dark=mean(bothShadow);
+      if(bright-dark<.05)continue;
+      const level=(p:number)=>Math.max(0,Math.min(1,(gray[p]-dark)/(bright-dark)));
+      const agreement=(onlyOwn.reduce((sum,p)=>sum+level(p),0)+onlyOther.reduce((sum,p)=>sum+1-level(p),0))/count;
+      if(worst===null||agreement<worst)worst=agreement;
+    }
+  }
+  return worst;
 }
 
 /** A count drawn with more strokes than the winner can score below it when its own templates fit
