@@ -135,7 +135,9 @@ export function createRowReadSession(visuals:readonly RowReadVisual[],scrollStep
    * observation with both values. Without it nothing changes. */
   evidence?:RowEvidence) {
   const BACKLOG=16;
-  const table=createListTable(),nameHold=createNameHold(nameHoldSeconds);
+  /** Cards a frame must share with a piece of the list to join it. */
+  const JOIN_CARDS=3;
+  const table=createListTable({minOverlap:JOIN_CARDS}),nameHold=createNameHold(nameHoldSeconds);
   /** List rows shown with something usable in a frame read, by the scrollbar of that frame (moving
    * or not). For the guidance map only: a moving thumb can be a row ahead, so never a card's place. */
   const viewed=new Set<number>();
@@ -418,6 +420,17 @@ export function createRowReadSession(visuals:readonly RowReadVisual[],scrollStep
         if(!rowPlan.known)stats.rowsWhole++;else if(read.length)stats.rowsPartly++;else stats.rowsSkipped++;
         for(const column of read)more.push(row*COLUMNS+column);
       }
+      // A finished row gives the table two cards (its probes), one short of joining this frame to the
+      // piece of the list that row is in. Where it is that piece's only row here, one more cell is read;
+      // otherwise a fast scroll left pieces without a position.
+      rowKnown.forEach((known,row)=>{
+        if(!known||rowKnown.some((other,at)=>at!==row&&other?.island===known.island))return;
+        const slots=Array.from({length:COLUMNS},(_,column)=>row*COLUMNS+column),extra=slots.filter(slot=>more.includes(slot)).length;
+        if(slots.filter(slot=>typeof probeCode.get(slot)==='number').length+extra>=JOIN_CARDS)return;
+        const next=slots.find(slot=>usable(slot)&&!probeCode.has(slot)&&!more.includes(slot)&&
+          table.cellAt(known.island,known.row,slot%COLUMNS)?.state==='card');
+        if(next!==undefined)more.push(next);
+      });
       const moreResults=await readAll(more.map(slot=>cells[slot].image!));
       stats.neededReads+=more.length;
       more.forEach((slot,index)=>{record(slot,moreResults[index]);});
