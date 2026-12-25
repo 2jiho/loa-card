@@ -36,6 +36,20 @@ test('a real compressed Orelda crop is independently confirmed above the banner 
  for(const change of [{upper:.90},{lower:.90},{correlation:.929},{margin:.299}])
   assert.equal(confirmPortraitWithText({...p,...change},text),false);
 });
+test('a near-identical picture of a look-alike pair needs the whole title beside it',()=>{
+ // 벨루마테 at 1920x1080 against 키르케: the artwork alone never reaches the independent margin.
+ const p={upper:.975,lower:.968,correlation:.9719,margin:.160};
+ const text={rawText:'벨루마티',canonicalName:'벨루마테',complete:true,ocrConfidence:85,score:.917,gap:.25};
+ assert.equal(confirmPortrait(p),false);
+ assert.equal(confirmPortraitWithText(p,text),true);
+ for(const change of [{correlation:.969},{margin:.119},{upper:.90},{lower:.90}])
+  assert.equal(confirmPortraitWithText({...p,...change},text),false,JSON.stringify(change));
+ for(const change of [{complete:false},{complete:undefined},{canonicalName:'벨루마테르'},{canonicalName:undefined},{rawText:'벨루마ㅌ'},
+   {rawText:'벨루'},{ocrConfidence:64},{score:.82},{gap:.19}])
+  assert.equal(confirmPortraitWithText(p,{...text,...change}),false,JSON.stringify(change));
+ // The masked region keeps its own, stricter rule.
+ assert.equal(confirmPortraitWithText({...p,region:'above-badge',left:.97,right:.97},{...text,gap:.5}),false);
+});
 test('equipped Shandi needs both complete corrected text and independently matching unoccluded artwork',()=>{
  const samples=json('./fixtures/masked-portrait-corroboration.json'),match=createPortraitMatcher(cards,atlas);
  const sample=samples.find((s:{name:string})=>s.name==='샨디');
