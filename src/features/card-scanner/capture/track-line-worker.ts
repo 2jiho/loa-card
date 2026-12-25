@@ -3,8 +3,8 @@
  * A `MediaStreamTrackProcessor` read on the main thread only hands over a frame when the main
  * thread gets a turn; while it is busy the processor's own buffer fills and the browser discards
  * frames there, unseen. Here the worker takes each frame as it arrives, keeps at most `limit` of
- * them (the oldest is dropped and counted) and gives the oldest waiting one to the main thread
- * when it asks. Which frames are lost is then this line's counted choice.
+ * them (beyond that the one whose loss skips the least of the list is dropped and counted,
+ * line-overflow.ts) and gives the oldest waiting one to the main thread when it asks. Which frames are lost is then this line's counted choice.
  *
  * A frame of a screen capture is a buffer of the capturer's small pool: while a few of them are
  * still open the browser hands out no more and discards what it captures (measured on real shares:
@@ -21,6 +21,7 @@
  * when one is there or the track has ended), `newest` (drop all waiting frames but the newest and
  * count them as passed), `bar`, `stop`. Messages out: `frame`, `position`, `done`. */
 import {readScrollGeometry} from '../session/scroll-position';
+import {frameToDrop} from './line-overflow';
 
 export type TrackLineRequest=
   |{type:'start';readable:ReadableStream<VideoFrame>;limit:number;/** Copy each frame out of the capture pool (default true). */copy?:boolean}
@@ -38,7 +39,9 @@ export type TrackLineReply=
   |{type:'position';position:number|null;/** Arrival of the frame, ms since the epoch. */arrivedAt:number};
 
 const scope=self as unknown as {onmessage:((event:MessageEvent<TrackLineRequest>)=>void)|null;postMessage(message:TrackLineReply,transfer?:Transferable[]):void};
-const waiting:{frame:VideoFrame;arrivedAt:number}[]=[];
+const waiting:{frame:VideoFrame;arrivedAt:number;/** The scrollbar's position in it, null when not read. */position:number|null}[]=[];
+/** The scrollbar's position in the frame handed over last. */
+let givenPosition:number|null=null;
 const stats:TrackLineStats={received:0,dropped:0,passed:0,longest:0,copied:0,uncopied:0,copyMs:0};
 let copyFrames=true;
 
@@ -62,27 +65,29 @@ let limit=12,asked=false,ended=false,stopped=false,reader:ReadableStreamDefaultR
 let bar:{x:number;y:number;width:number;height:number}|null=null,barSpan:number|undefined,lastPosition:number|null|undefined;
 const STRIP_WIDTH=16,STRIP_HEIGHT=942;
 let strip:OffscreenCanvasRenderingContext2D|null|undefined;
-/** The thumb position in this frame, sent when it changed (the same strip the main thread reads). */
-function sendPosition(frame:VideoFrame,arrivedAt:number):void {
-  if(!bar)return;
+/** The thumb position in this frame (null when not read), sent when it changed (the same strip the main thread reads). */
+function sendPosition(frame:VideoFrame,arrivedAt:number):number|null {
+  if(!bar)return null;
   try{
     strip??=new OffscreenCanvas(STRIP_WIDTH,STRIP_HEIGHT).getContext('2d',{willReadFrequently:true});
-    if(!strip)return;
+    if(!strip)return null;
     strip.clearRect(0,0,STRIP_WIDTH,STRIP_HEIGHT);strip.drawImage(frame,bar.x,bar.y,bar.width,bar.height,0,0,STRIP_WIDTH,STRIP_HEIGHT);
     const geometry=readScrollGeometry(strip.getImageData(0,0,STRIP_WIDTH,STRIP_HEIGHT).data,STRIP_WIDTH,STRIP_HEIGHT);
     // Something else over the list (another screen, a notice) can read as a thumb of another length.
-    if(geometry&&barSpan!==undefined&&Math.abs(geometry.pageSpan-barSpan)>barSpan*.15)return;
+    if(geometry&&barSpan!==undefined&&Math.abs(geometry.pageSpan-barSpan)>barSpan*.15)return null;
     const position=geometry?.position??null;
-    if(position===lastPosition)return;
-    lastPosition=position;
-    scope.postMessage({type:'position',position,arrivedAt});
-  }catch{/* The frame cannot be drawn here; the main thread still reads the scrollbar. */}
+    if(position!==lastPosition){
+      lastPosition=position;
+      scope.postMessage({type:'position',position,arrivedAt});
+    }
+    return position;
+  }catch{return null;/* The frame cannot be drawn here; the main thread still reads the scrollbar. */}
 }
 
 function answer():void {
   if(!asked||stopped)return;
   const next=waiting.shift();
-  if(next){asked=false;scope.postMessage({type:'frame',frame:next.frame,arrivedAt:next.arrivedAt,stats:{...stats}},[next.frame as unknown as Transferable]);}
+  if(next){asked=false;givenPosition=next.position;scope.postMessage({type:'frame',frame:next.frame,arrivedAt:next.arrivedAt,stats:{...stats}},[next.frame as unknown as Transferable]);}
   else if(ended){asked=false;scope.postMessage({type:'done',stats:{...stats}});}
 }
 
@@ -99,11 +104,11 @@ scope.onmessage=event=>{
           if(stopped){next.value.close();continue;}
           stats.received++;
           const arrivedAt=performance.timeOrigin+performance.now();
-          sendPosition(next.value,arrivedAt);
+          const position=sendPosition(next.value,arrivedAt);
           const frame=await detach(next.value);
           if(stopped){frame.close();continue;}
-          waiting.push({frame,arrivedAt});
-          while(waiting.length>limit){waiting.shift()!.frame.close();stats.dropped++;}
+          waiting.push({frame,arrivedAt,position});
+          while(waiting.length>limit){waiting.splice(frameToDrop(waiting.map(item=>item.position),givenPosition),1)[0].frame.close();stats.dropped++;}
           stats.longest=Math.max(stats.longest,waiting.length);
           answer();
         }
