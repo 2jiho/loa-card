@@ -22,3 +22,10 @@ test('every new card has a reference, so a name read with one wrong letter can b
   assert.equal(added.length,8);
   for(const card of added)assert.ok(extra.some(more=>more[card.id]),card.name);
 });
+
+test('only two cards are left without an artwork reference of their own',()=>{
+  // Without one, a name read with one wrong letter is never confirmed and the scan cannot end by itself.
+  const details=asset('artwork-details.json'),screen=asset('screen-artwork-details.json').cards;
+  const has=(id:string)=>[details.cards??details,screen].some(set=>Array.isArray(set)?set.some(item=>item.id===id):id in set)||extra.some(more=>more[id]);
+  assert.deepEqual(cards.filter(card=>!has(card.id)).map(card=>card.name),['찢겨진 발탄','아슈타로테']);
+});
