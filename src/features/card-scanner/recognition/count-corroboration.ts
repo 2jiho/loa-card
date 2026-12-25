@@ -1,6 +1,6 @@
 import type { CountPatternReading } from "./count-pattern";
 import { parseCounterEvidence } from "./counter-evidence";
-import { countStrongGap, countAgreementScore, countScoreAtCropSize, COUNT_UNEXPLAINED_TRAILING_GLYPH } from "./count-pattern";
+import { countStrongGap, countAgreementScore, countScoreAtCropSize, COUNT_FAINT_STROKES, COUNT_UNEXPLAINED_TRAILING_GLYPH } from "./count-pattern";
 /** Independent digit recognition can corroborate an ambiguous pattern, but
  * cannot rescue absent icons, contradictory values or impossible levels. */
 export function corroboratedCount(input: {
@@ -48,4 +48,28 @@ export function digitReaderAgreesUnanimously(pattern: CountPatternReading | unde
     } else if (parsed && parsed.value !== value) return false;
   }
   return crops.size === 3;
+}
+
+/** Whether the digit reader supports a pattern refused only because its strokes are faint (score 0.20
+ * to the 0.22 floor of a resampled crop, runner-up 0.026 or more behind): two of its three crops say
+ * the pattern's first candidate, with the plus, at 80 or more, and no reading, however weak, is
+ * another possible count. Only 2 to 9, as above.
+ *
+ * Measured case: 헨리 +5 at 1920x1080 scores 0.216 to 0.217 in every share; the reader's best crop came
+ * out at 91 or 92 from recordings and at 89 in two live shares, where confirmCounter needs 90. On
+ * 29,743 drawn numbers (clean, partly covered, cut at the right) this rule accepted 9, none wrong.
+ * It confirms on a still list only (readFieldReliability), like any count the reader confirms. */
+export function digitReaderAgreesOnFaintPattern(pattern: CountPatternReading | undefined,
+  readings: readonly { engine: string; text: string; confidence: number }[], maximum: number): boolean {
+  const value = pattern?.candidate;
+  if (!pattern || typeof value !== 'number' || value < 2 || value > 9 || pattern.value !== null ||
+    pattern.reason !== COUNT_FAINT_STROKES || pattern.contrastFloor === undefined ||
+    !(pattern.score >= .20) || !(pattern.gap >= .026)) return false;
+  const sure = new Set<string>();
+  for (const reading of readings) {
+    const parsed = parseCounterEvidence(reading.text, maximum);
+    if (parsed && parsed.value !== value) return false;
+    if (parsed?.plus && reading.engine.startsWith('PP-OCRv6') && reading.confidence >= 80) sure.add(reading.engine);
+  }
+  return sure.size >= 2;
 }

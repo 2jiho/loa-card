@@ -10,7 +10,7 @@ import type { Box } from "../acquisition/detector";
 import { createNameReader } from "./name-reader";
 import type {NameOcrMetrics,NameRawResultPolicy,NameReading} from './name-reader';
 import { prepareContrastPattern, matchCountPattern, countContrastFloor, countStrongScore, countAgreementScale } from "./count-pattern";
-import { digitReaderAgreesUnanimously } from "./count-corroboration";
+import { digitReaderAgreesOnFaintPattern, digitReaderAgreesUnanimously } from "./count-corroboration";
 import type { CountPattern } from "./count-pattern";import { nameMask } from "./name-pattern";
 import { createPortraitMatcher, screenExtraReferences } from "./portrait-matcher";
 import {loadPortraitCompetitors} from './portrait-competitors';
@@ -397,7 +397,7 @@ export async function createRecognizer(status: (message: string) => void, signal
           20,
         );
       try {
-        const digitValue = await reader.count(strip, maximum, diagnostic,budget);
+        let digitValue = await reader.count(strip, maximum, diagnostic,budget);
         if (pattern.value !== null) {
           const unanimous = digitValue === null && digitReaderAgreesUnanimously(pattern, diagnostic.readings, maximum);
           diagnostic.patternOcrAgreed = digitValue === pattern.value || unanimous;
@@ -410,6 +410,10 @@ export async function createRecognizer(status: (message: string) => void, signal
           Number.isFinite(pattern.gap) && pattern.gap >= .035 * countAgreementScale(cropWidth)) {
           // A strong single-digit candidate can be corroborated even when a
           // trailing artwork stroke kept the template result null.
+          diagnostic.patternOcrAgreed = true;
+          diagnostic.reason = "숫자 후보와 독립 숫자 OCR 일치";
+        } else if (digitValue === null && digitReaderAgreesOnFaintPattern(pattern, diagnostic.readings, maximum)) {
+          digitValue = diagnostic.ocrConfirmedValue = pattern.candidate!;
           diagnostic.patternOcrAgreed = true;
           diagnostic.reason = "숫자 후보와 독립 숫자 OCR 일치";
         }
