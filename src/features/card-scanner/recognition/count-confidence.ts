@@ -158,7 +158,9 @@ export function countReliability(input: {
       Number.isInteger(input.awakening) && input.awakening >= 0 && input.awakening <= 5)
     return "empty-counter";
   const pattern = input.pattern;
-  if (validPositive(input) && pattern) {
+  // Resampled crops: a rival's own strokes may be lit while the mean contrast favours the winner (+6 read
+  // as 5 on shifted 1920x1080 crops, contest .14 to .48). Then the pattern alone confirms nothing.
+  if (validPositive(input) && pattern && !(pattern.strokeContest !== undefined && pattern.strokeContest < .5)) {
     if (pattern.score >= .4 && pattern.gap >= .035) return "clear-pattern";
     // Contrast is not a recognition probability. Moderate contrast can still
     // distinguish one of the 15 patterns if both absolute and relative gaps hold.

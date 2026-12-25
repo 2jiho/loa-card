@@ -10,6 +10,7 @@
 - 2026-11-11: `public/scanner/portrait-competitors.json`, `src/features/card-scanner/portrait-competitor-pins.json`을 추가했다. `tests/fixtures/`에 `screen-portrait-regression.json`, `beskal-single-frame.json`, `evaluation/` 4개를 추가하고 `screen-portrait-holdout.json`을 삭제했다.
 - 2026-11-13: `public/scanner/screen-artwork-extra.json`과 1920×1080 숫자 패턴 135개를 추가했다.
 - 2026-11-14: `public/scanner/screen-artwork-1080.json`, `screen-artwork-0625.json`과 0.625 배율 숫자 패턴 51개를 추가했다. `tests/fixtures/`에 `count-teal-artwork-band.json`, `count-five-k-eight.json`을 추가했다.
+- 2026-12-25: 1920×1080 숫자 패턴 2개(+6)와 `tests/fixtures/count-stroke-contest.json`(장수 영역 밝기 50×22 두 개)을 추가했다.
 
 ## 결론과 공개 범위
 
@@ -78,7 +79,7 @@
 | `public/scanner/screen-artwork-0625.json` | 사용자의 1600×1200 화면 공유에서 얻은 397종 20×10 회색조 원화 영역 | 위와 같은 게임 화면 파생 자료 |
 | `public/scanner/screen-artwork-details.json` | 사용자가 제공한 보정 스크린샷에서 얻은 384종 20×10 회색조 원화 영역 | 게임 화면 파생 자료. 전체 화면은 아니지만 사용자 촬영만으로 게임 원화 권리가 사라지지 않음 |
 | `public/scanner/growth-tab.png`, `growth-tab-2026-12.png`, `header-anchor.png` | 게임 UI 조각 256×48 2개, 138×24 | 최소 UI 식별 자료로서 UGC 적용 범위 확인. 필요하면 도형·레이아웃 기반 검출로 대체 검토 |
-| `public/scanner/counter-patterns.json`, `stars.json` | 숫자/장수 패턴 275개(2560×1440 화면 89개, 1920×1080 화면 135개, 1600×900·1600×1200 화면 51개), 비각성·각성 보석 각 1개 | 화면의 글자·보석에서 유래한 인식 템플릿. 실제 사용하는 표본만 보존. 원화와 동일한 표현상 가치를 가진다고 단정하지 않되 게임 유래 자료로 별도 고지 |
+| `public/scanner/counter-patterns.json`, `stars.json` | 숫자/장수 패턴 277개(2560×1440 화면 89개, 1920×1080 화면 137개, 1600×900·1600×1200 화면 51개), 비각성·각성 보석 각 1개 | 화면의 글자·보석에서 유래한 인식 템플릿. 실제 사용하는 표본만 보존. 원화와 동일한 표현상 가치를 가진다고 단정하지 않되 게임 유래 자료로 별도 고지 |
 | `public/growth/master.json` | 420종 성장 비용·각성 재료, 259개 도감의 구성·수집/각성 효과 | 클라이언트 DB를 읽어 생성한 숫자·명칭 데이터. 게임에 공개된 사실인지와 추출 경위, DB 이용 범위를 확인 |
 | `public/raid/master.json` | 240종 카드와 대표 효과 세트 56개, 구성·속성·단계 효과 | 카드·구성은 위와 같은 DB 파생 자료, 효과 값은 공식 조정표와 게임 도감 화면. 원본 DB 파일은 아니지만 출처가 제거되는 것은 아님 |
 | `src/features/merchants/merchants.json` | 사용자 제공 기획 자료에서 정리한 22개 지역/상인 그룹과 판매 카드 | 개별 사실관계 자료 중심. 최초 원자료의 출처 보완·현재 게임 내용과 독립 검증 권장 |
