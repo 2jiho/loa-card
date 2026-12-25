@@ -73,7 +73,7 @@
 | `public/scanner/artwork-provenance.json` | 420종 이름, 원본 atlas 파일명·좌표, 원본·특징·초상·썸네일 SHA-256, 라벨 근거 | 픽셀은 없음. 게임 명칭과 atlas 구조를 담은 출처 기록. 과거 인벤/Codex 대응 이력을 공식 대응표로 표현하지 않음 |
 | `public/scanner/portrait-competitors.json` | 클라이언트 atlas에서 만든 1종(`3201001`) 20×10 회색조 원화 영역 200바이트 | 클라이언트 atlas 파생 자료. 다른 후보의 차순위 비교에만 쓰고 이 카드의 단독 식별에는 쓰지 않음. 실제 게임 양성 캡처와 사람이 확인한 정답은 아직 없음 |
 | `src/features/card-scanner/portrait-competitor-pins.json` | 위 특징의 SHA-256 1개 | 픽셀은 없음. 앱 번들에 포함되어 위 파일을 검증함 |
-| `public/scanner/screen-artwork-extra.json` | 사용자의 화면 공유에서 얻은 3종 20×10 회색조 원화 영역 4개 | 위와 같은 게임 화면 파생 자료 |
+| `public/scanner/screen-artwork-extra.json` | 사용자의 화면 공유에서 얻은 12종 20×10 회색조 원화 영역 14개 | 위와 같은 게임 화면 파생 자료 |
 | `public/scanner/screen-artwork-1080.json` | 사용자의 1920×1080 화면 공유에서 얻은 398종 20×10 회색조 원화 영역 | 위와 같은 게임 화면 파생 자료 |
 | `public/scanner/screen-artwork-0625.json` | 사용자의 1600×1200 화면 공유에서 얻은 397종 20×10 회색조 원화 영역 | 위와 같은 게임 화면 파생 자료 |
 | `public/scanner/screen-artwork-details.json` | 사용자가 제공한 보정 스크린샷에서 얻은 384종 20×10 회색조 원화 영역 | 게임 화면 파생 자료. 전체 화면은 아니지만 사용자 촬영만으로 게임 원화 권리가 사라지지 않음 |
