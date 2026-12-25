@@ -65,7 +65,9 @@ export function listGuidance(snapshot:ListTableSnapshot,options:{
   const cells:{row:number;column:number;kind:'unidentified'|'unread'}[]=[];
   const placed=new Map<number,{row:number;column:number}>();
   const anchored=new Set<number>();
-  for(const [row,rowCells] of snapshot.rows){
+  // A piece can be placed a row or two above the top of the list for a while: no such row exists.
+  const listed=[...snapshot.rows].filter(([row])=>row>=0);
+  for(const [row,rowCells] of listed){
     if(rowCells.some(cell=>cell!==null))anchored.add(row);
     rowCells.forEach((cell,column)=>{
       if(cell===null)cells.push({row,column,kind:'unread'});
@@ -74,7 +76,7 @@ export function listGuidance(snapshot:ListTableSnapshot,options:{
     });
   }
   let emptyFromRow:number|null=null;
-  for(const [row,rowCells] of snapshot.rows)if(rowCells.some(cell=>cell?.state==='empty')&&(emptyFromRow===null||row<emptyFromRow))emptyFromRow=row;
+  for(const [row,rowCells] of listed)if(rowCells.some(cell=>cell?.state==='empty')&&(emptyFromRow===null||row<emptyFromRow))emptyFromRow=row;
   let runs=0,before:number|null=null;
   for(const row of [...anchored].sort((a,b)=>a-b)){if(before===null||row!==before+1)runs++;before=row;}
   const likely=new Set<number>();

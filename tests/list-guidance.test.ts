@@ -138,3 +138,15 @@ test('with the header read, one cell taken for an empty slot does not end the li
   // Without the header the empty cell still ends what is asked (the table cannot know more).
   assert.equal(listGuidance(table.snapshot(),{totalRows:12,unconfirmed:none}).emptyFromRow,1);
 });
+
+test('a piece placed above the top of the list draws and asks for no row there', () => {
+  const table=createListTable();
+  table.observe(frame(0,0,{row:0,settledMs:400}));
+  const snapshot=table.snapshot(),rows=new Map(snapshot.rows);
+  rows.set(-2,rows.get(0)!);rows.set(-1,[null,...rows.get(1)!.slice(1)]);
+  const guidance=listGuidance({...snapshot,rows},{totalRows:4,unconfirmed:new Map([[0,{name:'카드',reasons:[]}]])});
+  assert.deepEqual(guidance.seenRows,[{from:0,to:3}]);
+  assert.deepEqual(guidance.cells,[]);
+  assert.equal(guidance.pieces,1);
+  assert.equal(guidance.cards[0].row,0,'the place in the list, not the one above it');
+});
