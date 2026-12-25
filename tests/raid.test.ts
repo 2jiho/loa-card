@@ -21,8 +21,9 @@ const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - e
 const LOS = '세상을 구하는 빛', DARK = '카제로스의 군단장', STAR = '운명의 별', TRISION = '트리시온', WHO = '알고 보면';
 
 test('the master holds every officially published representative effect with its value', () => {
-  assert.equal(master.sets.length, 54);
-  assert.deepEqual(master.sets.map(s => s.name), official.sets.map(s => s.name));
+  assert.equal(official.sets.length, 54);
+  // The two sets added by the update are not in the adjustment table; see part2-new-cards.test.ts.
+  assert.deepEqual(master.sets.map(s => s.name), [...official.sets.map(s => s.name), '모험가의 나침반', '수호의 부적']);
   for (const source of official.sets) {
     const stages = set(source.name).stages;
     assert.deepEqual(stages.map(s => [s.count, s.awakening]), source.stages.map(s => [s.count, s.awakening]), source.name);
@@ -230,5 +231,5 @@ test('an upgrade skips stages of the set that do not change the result', () => {
 test('sets that matter for the chosen attribute come first in the list', () => {
   assert.equal(raidSetOrder(master, 'dealer', 'fire')[0].name, '힘찬 화염의 숨결');
   assert.equal(raidSetOrder(master, 'support', 'holy')[0].name, '남겨진 바람의 절벽');
-  assert.equal(raidSetOrder(master, 'dealer', 'fire').length, 54);
+  assert.equal(raidSetOrder(master, 'dealer', 'fire').length, 56);
 });

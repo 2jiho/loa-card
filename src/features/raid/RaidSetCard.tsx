@@ -1,5 +1,5 @@
 import { CardName } from '../../shared/ui/CardName';
-import { effectText, elementClass, elementLabel, stageText } from './raid-progress';
+import { effectText, elementClass, elementLabel, stageGroups, stageText } from './raid-progress';
 import type { RaidMaster, RaidProgress, RaidSet } from './raid-progress';
 import type { CardUpgrades } from '../growth/public';
 
@@ -8,7 +8,7 @@ const roles = { dealer: '딜러', support: '서포터', other: '방어·보조' 
 export function RaidSetCard({ set, master, progress, xp, busy, onComplete }: {
   set: RaidSet; master: RaidMaster; progress: RaidProgress; xp?: number; busy: boolean; onComplete: (upgrades: CardUpgrades) => void;
 }) {
-  const stages = set.stages.map(stage => ({ stage, active: progress.active.includes(stage) }));
+  const stages = stageGroups(set).map(({ stage, effects }) => ({ stage, effects, active: progress.active.includes(stage) }));
   const maximum = Math.max(0, ...set.stages.map(stage => stage.awakening));
   const { next } = progress;
   const plan = next?.plan;
@@ -22,8 +22,8 @@ export function RaidSetCard({ set, master, progress, xp, busy, onComplete }: {
       <div className="raid-total"><strong>{maximum ? progress.total : progress.registered}<small>{maximum ? '각' : ` / ${set.cardIds.length}장`}</small></strong>
         <span>{progress.unknown ? '읽은 카드로만 계산' : `${progress.registered} / ${set.cardIds.length}장 등록`}</span></div>
     </header>
-    <ul className="raid-stages" aria-label="대표 효과 단계">{stages.map(({ stage, active }) => <li key={`${stage.count}:${stage.awakening}`} className={active ? 'is-active' : ''}>
-      <b>{active ? '✓ ' : ''}{stageText(stage)}<span className="raid-sr-only"> {active ? '달성' : '미달성'}</span></b><span>{effectText(stage.effect)}</span>
+    <ul className="raid-stages" aria-label="대표 효과 단계">{stages.map(({ stage, effects, active }) => <li key={`${stage.count}:${stage.awakening}`} className={active ? 'is-active' : ''}>
+      <b>{active ? '✓ ' : ''}{stageText(stage)}<span className="raid-sr-only"> {active ? '달성' : '미달성'}</span></b><span>{effects.map(effectText).join(', ')}</span>
     </li>)}</ul>
     {maximum > 0 && <div className="raid-potential"><span>현재 <b>{progress.total}각</b></span><span>→</span><span>보유 카드 성장 <b>{progress.growth.total}각</b>{progress.growth.uncertain ? ' 이상 · 읽은 카드로만 계산' : ''}</span></div>}
     <ul className="raid-members">{progress.members.map(member => <li key={member.card.id} className={member.status === 'known' ? '' : 'is-unselected'}>

@@ -3,16 +3,16 @@
   "scope": "Runtime metadata and cross references; not an exhaustive released-card audit.",
   "files": {
     "public/scanner/cards.json": {
-      "sha256": "b9a24df15288521cc0dff0d1288337af174f2301c39e37d4cf45975fc838cc0a"
+      "sha256": "d589a7aaed2640c94089b27a73636fbd2bb474a004934906b2e6a65e94b78179"
     },
     "public/scanner/artwork-provenance.json": {
       "sha256": "cf934d44eb60110e93382c6a5961a403323843d4dbd298a7d8d1c402599a8b37"
     },
     "public/growth/master.json": {
-      "sha256": "7cda74a8f67fbfd0565d82bfcd577b4f2f1a921676fc0d3761faa5176d42edf6"
+      "sha256": "905f209d8759d8feab9fe63290da512a7d0e44c26cc7fa9528b3a6502ce4133e"
     },
     "public/raid/master.json": {
-      "sha256": "cfbf5a39759b7c0cf3eb1e218a288faab2699ac941c40b66fce37a88c84bc97c"
+      "sha256": "7fd5a32cdb85ed32f7389c569cff239797675c0c90152691b49a5bd50ab19ef5"
     },
     "src/features/merchants/merchants.json": {
       "sha256": "c5f8cdad38885c3bb215f20c4142c713a31793b7e161affbc368c1a83f4d2cf9"
