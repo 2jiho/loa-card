@@ -19,6 +19,16 @@
 .scan-attention-grid figcaption span { display:block; color:var(--accent); font-size:10px; margin-top:3px; overflow-wrap:anywhere; }
 .scan-missing { margin-top:12px; }.scan-missing ul { display:flex; flex-wrap:wrap; gap:6px 16px; padding:0; list-style:none; font-size:12px; margin:0; }
 @media(max-width:600px) { .scan-attention { padding:14px; }.scan-attention-grid { gap:14px 8px; }.scan-attention-grid figure { width:80px; } }
+.manual-counts { padding:16px 20px; margin:0 0 20px; border-color:var(--accent-line); scroll-margin-top:20px; }
+.manual-counts h2 { font-size:14px; }
+.manual-counts h2 span { color:var(--accent); margin-left:6px; font-variant-numeric:tabular-nums; }
+.manual-counts p { font-size:12px; color:var(--muted); margin:4px 0 12px; }
+.manual-counts ul { display:flex; flex-wrap:wrap; gap:16px 24px; padding:0; margin:0 0 16px; list-style:none; }
+.manual-counts li { display:flex; gap:12px; min-width:260px; }
+.manual-counts li > div { display:grid; gap:6px; align-content:start; font-size:12px; }
+.manual-counts li small { color:var(--accent); font-size:11px; }
+.manual-counts label { display:flex; align-items:center; gap:8px; color:var(--muted); }
+.manual-counts select { padding:6px 24px 6px 8px; margin-left:auto; }
 .list-map { margin:4px 0 12px; }
 .list-map-bar { position:relative; height:16px; border-radius:3px; background:var(--surface-alt); border:1px solid var(--line); overflow:hidden; }
 .list-map-target { position:absolute; top:0; bottom:0; }

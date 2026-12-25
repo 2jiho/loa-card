@@ -45,6 +45,8 @@ export interface ScannerWorkspaceProps {
   csvIssues: CsvIssue[];
   state?: ScannerState | null;
   scanIncompleteReasons: string[];
+  /** Cards whose values the person can give to finish this scan. */
+  manualCount: number;
   progressRestored: boolean;
   savedBackupAvailable: boolean;
   onRestoreBackup: () => void;
@@ -163,11 +165,12 @@ export function ScannerWorkspace(props: ScannerWorkspaceProps) {
       </div>
       {!p.busy && p.scanIncomplete && <div className="notice" role="status">
         <p><strong>스캔을 끝까지 마치지 못했어요.</strong> {p.scanIncompleteReasons.slice(0, 2).join(' ')} 전에 저장한 목록은 그대로예요.</p>
-        {state && <p>{p.progressRestored ? '되살린 목록은 스캔이 끝나지 않은 것이라 CSV로 저장할 수 없어요. 다시 스캔하면 처음부터 새로 읽어요.' : '이번 결과는 끝까지 확인하지 못해 CSV로 저장할 수 없어요. 다시 스캔하면 처음부터 새로 읽어요.'}</p>}
+        {p.manualCount > 0 && <p>{`카드 ${p.manualCount}종의 각성·장수만 확인하면 끝낼 수 있어요. `}<button className="text-button" onClick={() => document.getElementById('manual-counts')?.scrollIntoView({block: 'start'})}>직접 확인하기</button></p>}
+        {state && !p.manualCount && <p>{p.progressRestored ? '되살린 목록은 스캔이 끝나지 않은 것이라 CSV로 저장할 수 없어요. 다시 스캔하면 처음부터 새로 읽어요.' : '이번 결과는 끝까지 확인하지 못해 CSV로 저장할 수 없어요. 다시 스캔하면 처음부터 새로 읽어요.'}</p>}
         {p.replacedAvailable ? <button className="text-button" onClick={p.onRestoreReplaced}>이전 목록으로 돌아가기</button>
           : p.progressRestored && p.savedBackupAvailable && <button className="text-button" onClick={p.onRestoreBackup}>저장된 목록으로 돌아가기</button>}
       </div>}
-      {!p.busy && p.csvReviewCount > 0 && <small className="muted">{`이름·각성·장수를 못 읽은 카드가 ${p.csvIssues.length}종 있어 CSV로 저장할 수 없어요. 다시 스캔해 주세요.`}</small>}
+      {!p.busy && p.csvReviewCount > 0 && !p.manualCount && <small className="muted">{`이름·각성·장수를 못 읽은 카드가 ${p.csvIssues.length}종 있어 CSV로 저장할 수 없어요. 다시 스캔해 주세요.`}</small>}
       {!p.busy && (p.preparationState !== 'ready' || !p.cardsLength || p.preparationSettling || p.engineSettling) && <div role="status" className="scan-preparation">
         {p.preparationState === 'loading' && p.preparationMessage && <span className="scan-spinner" aria-hidden="true" />}
         <span>{p.preparationMessage}</span>
@@ -199,7 +202,7 @@ export function ScannerWorkspace(props: ScannerWorkspaceProps) {
         {(p.sharing || p.scanTimedOut) && <p className="scan-deadline" data-state={p.scanTimedOut ? 'exceeded' : p.inputState.state === 'stalled' ? 'stalled' : p.deadline.state}>{p.deadlineText}</p>}
         {p.sharing && p.cursorMode === 'included' && <p className="scan-cursor-note">마우스 커서가 공유 화면에 함께 찍히고 있어요. 커서를 카드 밖(스크롤바 위나 게임 창 밖)으로 옮겨 주세요.</p>}
         {windowLost && <p className="notice">지금 화면에서 카드 목록을 찾지 못했어요. 아래 숫자는 카드 목록이 마지막으로 보였을 때 기준이에요.</p>}
-        {!p.busy && reviewNames.length > 0 && <p className="notice">값을 못 읽은 카드 {reviewNames.length}종: {reviewNames.slice(0, 6).join(', ')}{reviewNames.length > 6 ? ` 외 ${reviewNames.length - 6}종` : ''}</p>}
+        {!p.busy && !p.manualCount && reviewNames.length > 0 && <p className="notice">값을 못 읽은 카드 {reviewNames.length}종: {reviewNames.slice(0, 6).join(', ')}{reviewNames.length > 6 ? ` 외 ${reviewNames.length - 6}종` : ''}</p>}
         {p.busy && p.engineReady && <ScanReadProgress store={p.scanMonitorStore} completed={state?.currentRunRead ?? 0} expected={state?.expected ?? null}
           collected={state?.currentRunNames ?? 0}
           phase={p.workPhase as 'capture' | 'reading' | 'recovery' | 'verifying' | 'cleanup'} startedAt={p.scanStartedAt}
@@ -224,7 +227,7 @@ export function ScannerWorkspace(props: ScannerWorkspaceProps) {
       </div>
       <figcaption><span className={`status-dot ${p.sharing ? 'active' : ''}`} />{p.sharing ? '화면 공유 중' : p.ready ? '화면 공유 끝남' : '공유 전'}</figcaption>
     </figure>
-    <ScanMonitor state={state ?? null} store={p.scanMonitorStore} busy={p.busy} sharing={p.sharing} engineReady={p.engineReady} onStop={p.onStopSharing} />
+    <ScanMonitor state={state ?? null} store={p.scanMonitorStore} busy={p.busy} sharing={p.sharing} engineReady={p.engineReady} manualCount={p.manualCount} onStop={p.onStopSharing} />
     {p.busy && p.engineReady && <ScanConveyor items={state?.activity ?? []} queued={state?.queued ?? 0} reading={(state?.activeReadings ?? 0) > 0} />}
   </section>;
 }

@@ -101,6 +101,8 @@ export function rowScannerState(snapshot:RowScanSnapshot):ScannerState {
   const done=snapshot.phase==='done',queued=snapshot.waitingReads+(done?snapshot.waitingFrames:Math.max(0,snapshot.waitingFrames-1));
   const gaps=done?rowCompletionGaps(snapshot):[];
   const complete=done&&gaps.length===0;
+  const open=snapshot.expected===null?0:snapshot.expected-snapshot.confirmed;
+  const fieldsOnly=done&&open>0&&rowCompletionGaps({...snapshot,confirmed:snapshot.expected!}).length===0;
   const covered=rowAllNamed(snapshot)?snapshot.unidentifiedCells:0;
   // While the scan runs, every card of the displayed total is named and confirmed: no row is left to
   // show again (the map says so at once; whether the scan is complete is still decided at the end).
@@ -137,6 +139,7 @@ export function rowScannerState(snapshot:RowScanSnapshot):ScannerState {
     activity:snapshot.activity.map(item=>({...item})),
     listGuidance:covered>0||complete||allConfirmed?settledGuidance(snapshot.guidance,complete||allConfirmed)
       :{asks:[...snapshot.guidance.asks],notes:[...snapshot.guidance.notes],...(snapshot.guidance.map?{map:snapshot.guidance.map}:{})},
+    ...(fieldsOnly&&expected!==null?{fieldsOnlyMissing:{expected,cards:open}}:{}),
     ...(complete&&expected!==null?{completionReceipt:{version:1 as const,mode:'ended' as const,expected,finalExpected:snapshot.finalExpected!}}:{}),
   };
 }

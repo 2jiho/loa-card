@@ -12,6 +12,9 @@ export type UnidentifiedObservation = { image: string; recognitionImage?:string;
 export interface ScannerState {
   /** Current-run proof, emitted only at the final joined evidence boundary. */
   completionReceipt?: PositiveCompletionReceipt;
+  /** The finished scan read every name and the same total twice, and lacks only the values of `cards`
+   * cards: the person may give them (session/manual-counts.ts). Never saved. */
+  fieldsOnlyMissing?:{readonly expected:number;readonly cards:number};
   activity?:ScanActivityItem[];
   interrupted?: 'stalled' | 'cancelled' | 'failed';
   processingWarning?: string;
