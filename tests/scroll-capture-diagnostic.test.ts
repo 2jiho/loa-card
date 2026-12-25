@@ -79,11 +79,15 @@ test('page-span limits match the actual16x942 strip recipe rather than an invent
  const measured=(thumb:number)=>{
   const rgba=new Uint8ClampedArray(16*942*4);
   for(const y of [20,20+thumb])for(let x=0;x<16;x++)rgba.set([180,140,20,255],(y*16+x)*4);
-  return readScrollGeometry(rgba,16,942);
+  const geometry=readScrollGeometry(rgba,16,942);
+  return geometry&&{position:geometry.position,pageSpan:geometry.pageSpan};
  };
- const minimum=measured(38),maximum=measured(282);assert.ok(minimum);assert.ok(maximum);
- assert.equal(minimum.pageSpan,MIN_SCROLL_CAPTURE_PAGE_SPAN);assert.equal(maximum.pageSpan,MAX_SCROLL_CAPTURE_PAGE_SPAN);
- for(const geometry of [minimum,maximum,{position:.5,pageSpan:4/43},{position:.5,pageSpan:4/51}])
+ // Stored facts may hold thumbs up to .3 of the strip; the reader itself now stops at .2, below the
+ // flat thumb of the 2026-12-23 update.
+ const minimum=measured(38),longest=measured(188),maximum={position:0,pageSpan:MAX_SCROLL_CAPTURE_PAGE_SPAN};
+ assert.ok(minimum);assert.ok(longest);assert.equal(measured(189),null);
+ assert.equal(minimum.pageSpan,MIN_SCROLL_CAPTURE_PAGE_SPAN);assert.equal(maximum.pageSpan,282/(942-46-282));
+ for(const geometry of [minimum,longest,maximum,{position:.5,pageSpan:4/43},{position:.5,pageSpan:4/51}])
   assert.deepEqual(parseScrollCaptureFact({...scroll(),geometry}).geometry,geometry);
  for(const pageSpan of [MIN_SCROLL_CAPTURE_PAGE_SPAN-1e-9,MAX_SCROLL_CAPTURE_PAGE_SPAN+1e-9,0,-1,NaN,Infinity,1])
   assert.throws(()=>parseScrollCaptureFact({...scroll(),geometry:{position:0,pageSpan}}));
