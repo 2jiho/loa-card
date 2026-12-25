@@ -320,7 +320,9 @@ export function createRowReadSession(visuals:readonly RowReadVisual[],scrollStep
     /** The code of a card already seen, without recording anything (the light check's probes). */
     knownCode:(id:string)=>codes.get(id)??null,
     /** Read one acquired frame by the row plan and record it in the table. */
-    async processFrame(time:number,cells:readonly RowReadCell[],thumb:{position:number|null;settledMs:number|null}):Promise<void> {
+    async processFrame(time:number,cells:readonly RowReadCell[],thumb:{position:number|null;settledMs:number|null;
+      /** Rows the list moves from top to end, as this frame's scrollbar shows it (else the session's). */steps?:number}):Promise<void> {
+      const thumbRow=thumb.position===null?null:Math.round(thumb.position*(thumb.steps??scrollSteps));
       // Kept crops whose card's wait is over are read in full now.
       for(const [code,kept] of [...pendingFull])if(time>=(nextFull.get(code)??-Infinity)&&!fullWaiting(code)&&backlog.length<BACKLOG){pendingFull.delete(code);queueFull(code,kept.item,kept.revision);}
       const usable=(slot:number)=>cells[slot].usable&&!!cells[slot].image;
@@ -422,7 +424,7 @@ export function createRowReadSession(visuals:readonly RowReadVisual[],scrollStep
       // and is left alone: the table saves the work, it does not supply this frame's card.
       /** Slots for the background name lane, queued once the table has this frame. */
       const waiting:{slot:number;rowWasKnown:boolean;about:string}[]=[];
-      const scrollRow=thumb.position===null?null:Math.round(thumb.position*scrollSteps);
+      const scrollRow=thumbRow;
       if(names){
         let inFrame=0;
         for(const slot of unnamed){
@@ -454,7 +456,7 @@ export function createRowReadSession(visuals:readonly RowReadVisual[],scrollStep
       // 3. The table sees only what was read in this frame.
       // How long the grid's content has been unchanged, when the frame's cells carry their field revisions.
       const stillMs=cells.some(cell=>cell.fieldRevision!==undefined)?stillClock(time,cells.map(cell=>cell.usable?cell.fieldRevision:undefined)):null;
-      table.observe({time,thumbRow:thumb.position===null?null:Math.round(thumb.position*scrollSteps),settledMs:thumb.settledMs,stillMs,slots});
+      table.observe({time,thumbRow,settledMs:thumb.settledMs,stillMs,slots});
       // Queue this frame's crops for the name lane. The frame is in the table now, so each crop's
       // list cell is found through a card the same frame placed; a cell that already has its card,
       // or is already waiting, is not queued again.

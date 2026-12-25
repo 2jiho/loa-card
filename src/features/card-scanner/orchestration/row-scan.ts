@@ -5,7 +5,7 @@ import type {ListGuidance,ListGuidanceMap} from '../session/list-guidance';
 import {createAcquisitionClient} from '../acquisition/acquisition-client';
 import {createVisualClient} from '../recognition/visual-client';
 import {createRecognizer} from '../recognition/recognizer';
-import {readScrollGeometry} from '../session/scroll-position';
+import {LIST_SCROLL_STEPS,readScrollGeometry} from '../session/scroll-position';
 import {addDetectorProfile} from '../acquisition/detector-profile';
 import {COLUMNS,EMPTY_REASON,GRID_ROWS,createRowReadSession,createThumbClock} from './row-session';
 import {createRowEvidence} from '../session/row-evidence';
@@ -173,7 +173,9 @@ export async function runRowScan(options:{
   prepared?:{readonly acquisition:ReturnType<typeof createAcquisitionClient>;readonly visuals:readonly ReturnType<typeof createVisualClient>[];
     readonly recognizer:Awaited<ReturnType<typeof createRecognizer>>};
   onProgress?:(text:string)=>void}):Promise<RowLiveResult> {
-  const {signal}=options,scrollSteps=options.scrollSteps??51,video=options.target as FrameCallbackVideo;
+  const {signal}=options,video=options.target as FrameCallbackVideo;
+  /** Rows the list moves from top to end: the scrollbar's style tells it once it is read. */
+  let scrollSteps=options.scrollSteps??LIST_SCROLL_STEPS;
   if(options.videoSource&&typeof video.requestVideoFrameCallback!=='function')throw Error('이 브라우저는 requestVideoFrameCallback을 지원하지 않습니다.');
   const prepared=options.prepared;
   const acquisition=prepared?.acquisition??createAcquisitionClient(signal);
@@ -479,8 +481,9 @@ export async function runRowScan(options:{
         const bar=acquired.layout.scrollbar;
         stripContext.clearRect(0,0,16,942);stripContext.drawImage(frame,bar.x,bar.y,bar.width,bar.height,0,0,16,942);
         const geometry=readScrollGeometry(stripContext.getImageData(0,0,16,942).data,16,942);
+        if(geometry&&options.scrollSteps===undefined)scrollSteps=geometry.steps;
         if(geometry)tellBar(bar,geometry.pageSpan);
-        const thumb=thumbClock(time,geometry?.position??null);
+        const thumb={...thumbClock(time,geometry?.position??null),steps:scrollSteps};
         stage.thumb.push(performance.now()-thumbStarted);thumbRow=thumb.position===null?null:Math.round(thumb.position*scrollSteps);
         if(thumbRow!==null){screenRow=thumbRow;
           const moving=lastThumbRow===null||thumbRow===lastThumbRow?null:thumbRow>lastThumbRow?'down' as const:'up' as const;
