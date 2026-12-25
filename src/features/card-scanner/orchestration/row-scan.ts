@@ -5,6 +5,7 @@ import type {ListGuidance,ListGuidanceMap} from '../session/list-guidance';
 import {createAcquisitionClient} from '../acquisition/acquisition-client';
 import {createVisualClient} from '../recognition/visual-client';
 import {createRecognizer} from '../recognition/recognizer';
+import {waitingLimit} from '../capture/line-overflow';
 import {LIST_SCROLL_STEPS,readScrollGeometry} from '../session/scroll-position';
 import {addDetectorProfile} from '../acquisition/detector-profile';
 import {COLUMNS,EMPTY_REASON,GRID_ROWS,createRowReadSession,createThumbClock} from './row-session';
@@ -167,7 +168,7 @@ export async function runRowScan(options:{
   /** Development diagnosis: card ids whose accepted crops and readings the report keeps (session/row-evidence.ts). */
   traceCards?:readonly string[];
   /** Frame times count from the first frame taken (a live track's timestamps start anywhere). */relativeTime?:boolean;
-  target:HTMLVideoElement;signal:AbortSignal;scrollSteps?:number;names?:boolean;nameHoldSeconds?:number;/** Name reading beside the frame loop (default) or inside it. */backgroundNames?:boolean;/** Place background-named cards in the list table (default). */placeNames?:boolean;/** Draw each video frame to a canvas kept in main memory (as before) instead of a graphics-backed one; for comparison. */softwareFrame?:boolean;/** Finish reading a frame before the next one is taken (as before); for comparison. */serial?:boolean;/** Visual reading workers (default 2). */readers?:number;/** Presented frames kept waiting for the reader, oldest dropped beyond this (default 12; 1 = only the newest frame, as before). */queue?:number;/** Run one name reading on a blank crop before the share starts (default). */warmNames?:boolean;/** After the share, run the scanner's zero check on kept crops (default; needs evidence). */zeroCheck?:boolean|'diagnose'|'end';/** Take frames from the video element's frame callback (as before) instead of the track; for comparison. */videoSource?:boolean;/** Put named crops through the scanner's acceptance and merge (default; needs name reading). */evidence?:boolean;
+  target:HTMLVideoElement;signal:AbortSignal;scrollSteps?:number;names?:boolean;nameHoldSeconds?:number;/** Name reading beside the frame loop (default) or inside it. */backgroundNames?:boolean;/** Place background-named cards in the list table (default). */placeNames?:boolean;/** Draw each video frame to a canvas kept in main memory (as before) instead of a graphics-backed one; for comparison. */softwareFrame?:boolean;/** Finish reading a frame before the next one is taken (as before); for comparison. */serial?:boolean;/** Visual reading workers (default 2). */readers?:number;/** Presented frames kept waiting for the reader, one dropped beyond this (capture/line-overflow.ts; default 24, 12 for a very large share; 1 = only the newest frame, as before). */queue?:number;/** Run one name reading on a blank crop before the share starts (default). */warmNames?:boolean;/** After the share, run the scanner's zero check on kept crops (default; needs evidence). */zeroCheck?:boolean|'diagnose'|'end';/** Take frames from the video element's frame callback (as before) instead of the track; for comparison. */videoSource?:boolean;/** Put named crops through the scanner's acceptance and merge (default; needs name reading). */evidence?:boolean;
   /** Readers prepared before the share (session/scanner-preparation.ts): used instead of loading
    * new ones, and released by their owner, not here. */
   prepared?:{readonly acquisition:ReturnType<typeof createAcquisitionClient>;readonly visuals:readonly ReturnType<typeof createVisualClient>[];
@@ -229,8 +230,10 @@ export async function runRowScan(options:{
     // Presented frames wait in a short line, each a graphics-memory snapshot taken in the frame
     // callback with its media time. A fast flick shows rows for one or two frames about 30 ms apart,
     // less than one acquisition takes; the line lets the reader catch up once the list rests. Beyond
-    // `limit` the oldest waiting frame is dropped and counted.
-    const limit=Math.max(1,Math.round(options.queue??12));
+    // `limit` a waiting frame is dropped and counted: from a share the one whose loss skips the least
+    // of the list (capture/line-overflow.ts), from a video element (comparison only) the oldest.
+    const shared=(video.srcObject as MediaStream|null)?.getVideoTracks()[0]?.getSettings();
+    const limit=Math.max(1,Math.round(options.queue??waitingLimit(shared?.width,shared?.height)));
     const waiting:{snapshot:VideoFrame;mediaTime:number;at:number}[]=[];
     closeWaiting=()=>{ended=true;closedLine=true;stopSource();for(const item of waiting.splice(0))item.snapshot.close();};
     let closedLine=false,stopSource=()=>{};
@@ -261,7 +264,7 @@ export async function runRowScan(options:{
     // delivery time). The video element keeps playing the same track; it is only not read.
     const track=(video.srcObject as MediaStream|null)?.getVideoTracks()[0];
     const Processor=(globalThis as {MediaStreamTrackProcessor?:new(init:{track:MediaStreamTrack;maxBufferSize:number})=>{readable:ReadableStream<VideoFrame>;discardedFrames?:number;totalFrames?:number}}).MediaStreamTrackProcessor;
-    const processor=!options.videoSource&&track&&Processor?new Processor({track,maxBufferSize:limit}):undefined;
+    const processor=!options.videoSource&&track&&Processor?new Processor({track,maxBufferSize:Math.min(limit,12)}):undefined;
     if(!options.videoSource&&!processor)throw Error('이 브라우저에서는 스캔할 수 없어요. 최신 Chrome이나 Edge에서 열어 주세요.');
     let sourceDone=!processor,trackFrames=0,firstStamp:number|null=null,sourceError:Error|undefined;
     // The track is read in a worker (dev/track-line-worker.ts), which keeps the line of waiting
