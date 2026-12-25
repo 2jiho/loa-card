@@ -62,9 +62,20 @@ function numericChecks(p:PortraitEvidence,text=false):Readonly<PortraitNumericGa
   correlation:p.correlation>=(text ? masked ? .86 : .93 : .94),margin:p.margin>=(text ? masked ? .35 : .3 : .2),
   left:masked?(p.left??0)>=(text ? .84 : .9):null,right:masked?(p.right??0)>=(text ? .84 : .9):null});
 }
+/** The whole title was read, letter for letter as long as the card's name. */
+function wholeTitle(text:PortraitTextEvidence):boolean {
+ const visible=normalizeName(text.rawText??'');
+ return text.complete===true&&visible.length>=3&&visible.length===normalizeName(text.canonicalName??'').length&&!/[ㄱ-ㅎㅏ-ㅣ]/.test(visible);
+}
+/** The visual margin asked beside a title. Two cards can simply look alike (벨루마테 and 키르케: .18 on a
+ * perfect picture), so a near-identical picture with the whole title needs less. The limits are the ones
+ * `confirmArtwork` uses for the same case. */
+function marginWithTitle(p:PortraitEvidence,text:PortraitTextEvidence):number {
+ return p.correlation>=.97&&wholeTitle(text)?.12:.3;
+}
 function textChecks(p:PortraitEvidence,text:PortraitTextEvidence):Readonly<PortraitTextGateChecks> {
  const masked=p.region==='above-badge',visible=normalizeName(text.rawText??''),canonical=normalizeName(text.canonicalName??'');
- return Object.freeze({...numericChecks(p,true),visibleLength:masked?visible.length>=2&&visible.length===canonical.length:visible.length>=3,
+ return Object.freeze({...numericChecks(p,true),...(masked?{}:{margin:p.margin>=marginWithTitle(p,text)}),visibleLength:masked?visible.length>=2&&visible.length===canonical.length:visible.length>=3,
   complete:masked?text.complete===true:null,hangulComplete:masked?!/[ㄱ-ㅎㅏ-ㅣ]/.test(visible):null,
   ocrConfidence:text.ocrConfidence>=(masked?50:65),score:text.score>=.83,gap:masked?text.gap>=.4:text.gap+1e-9>=.2});
 }
@@ -119,7 +130,7 @@ export function confirmPortraitWithText(p: PortraitEvidence, text: PortraitTextE
  }
  return normalizeName(text.rawText ?? '').length >= 3 && text.ocrConfidence >= 65 &&
   text.score >= .83 && text.gap + 1e-9 >= .2 && p.upper >= .91 && p.lower >= .91 &&
-  p.correlation >= .93 && p.margin >= .3;
+  p.correlation >= .93 && p.margin >= marginWithTitle(p, text);
 }
 function unit(values: ArrayLike<number>) {
  let sum=0;for(let i=0;i<values.length;i++)sum+=values[i];const mean=sum/values.length;
