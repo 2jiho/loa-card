@@ -130,3 +130,42 @@ test('a strong single-digit candidate plus two OCR readings can explain a traili
  assert.equal(currentCountReliability({stable:false,borderAlignment:1,awakening:0,extraCopies:1,pattern:weak,
   iconPresent:true,ocrConfirmedValue:1,patternOcrAgreed:true}),'unconfirmed');
 });
+
+test('a stroke that fills the whole height beside a single digit is artwork, a digit-high one is not',()=>{
+ for(let value=1;value<=9;value++)for(const offset of [-4,0,2,6]){
+  const image=card(value,offset);
+  // A white coat: brighter than its surroundings from the top of the search area to its end.
+  paint(image,offset,129,143,3,22,255);
+  assert.equal(matchCountPattern(image,patterns,offset).value,value,`coat ${value}/${offset}`);
+  const digit=card(value,offset);
+  paint(digit,offset,129,146,3,16,255);
+  assert.equal(matchCountPattern(digit,patterns,offset).reason,COUNT_UNEXPLAINED_TRAILING_GLYPH,`digit ${value}/${offset}`);
+ }
+});
+
+/** A dim count over artwork that is as bright where the count `behind` has strokes, in this colour. */
+function overArtwork(value:number,behind:number,color:readonly [number,number,number]) {
+ const image=card(value);
+ const strokes=(of:number)=>patterns.find((p:{value:number})=>p.value===of).foreground as number[];
+ for(let i=0;i<image.length;i+=4)if(image[i]!==30)image.set([80,80,80,255],i);
+ for(const [of,rgb] of [[behind,color],[value,[170,170,170]]] as const)for(const pixel of strokes(of))
+  image.set([...rgb,255],((143+Math.floor(pixel/50))*140+89+pixel%50)*4);
+ return image;
+}
+const at1080=(image:Uint8ClampedArray)=>matchCountPattern(image,patterns,0,15,true,.22,.27,.22/.30);
+const TEAL=[100,190,200] as const,SAME_GRAY=[164,164,164] as const;
+test('coloured artwork behind a digit does not blur which digit it is; white strokes there still do',()=>{
+ for(const [value,behind] of [[2,1],[2,4]]){
+  const gray=at1080(overArtwork(value,behind,SAME_GRAY)),teal=at1080(overArtwork(value,behind,TEAL));
+  assert.ok(gray.gap<.035,`${value}/${behind} without colour stays open: ${gray.gap}`);
+  assert.equal(teal.value,value);
+  assert.ok(teal.gap>=.035,`${value}/${behind}: ${teal.gap}`);
+ }
+});
+test('whiteness never settles a 1 or a two-digit count',()=>{
+ for(const [value,behind] of [[1,8],[1,6],[1,7],[11,14],[14,15]]){
+  const gray=at1080(overArtwork(value,behind,SAME_GRAY)),teal=at1080(overArtwork(value,behind,TEAL));
+  assert.equal(teal.candidate,gray.candidate,`${value}/${behind}`);
+  if((teal.candidate??0)<2||(teal.candidate??0)>9)assert.ok(Math.abs(teal.gap-gray.gap)<.01,`${value}/${behind}: ${teal.gap} ${gray.gap}`);
+ }
+});

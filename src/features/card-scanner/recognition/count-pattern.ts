@@ -133,6 +133,18 @@ export function countAgreementScore(fullScreenThreshold:number,reading:{contrast
  * out-of-range winner into a plausible but wrong second choice. Scores are
  * foreground/outline contrast, not calibrated recognition probabilities. */
 export function matchCountPattern(rgba: ArrayLike<number>, patterns: ContrastPattern[], offsetY = 0, maximum = 15, requireIcon = true, minContrast = .30, strongScore = .45, agreementScale = 1): CountPatternReading {
+  const reading = matchCountIn(rgba, patterns, offsetY, maximum, requireIcon, minContrast, strongScore, agreementScale, false);
+  // The strokes are white. Artwork as bright as them but coloured narrows the gap between two values,
+  // in every frame alike (라제니스를 이끄는 니나브 +3 at 1920x1080: gap 0.028). The same crop is then
+  // ranked by whiteness, at the same thresholds, and that ranking counts only when it names the same
+  // value more clearly. Only for 2 to 9: what is left of a partly covered number can look like a 1 or
+  // another two-digit count, and whiteness made those pass more often.
+  const settled = reading.gap >= .035 && (reading.score >= .4 || (minContrast !== .30 && reading.gap / reading.score >= .10));
+  if (reading.value === null || reading.value < 2 || reading.value > 9 || settled) return reading;
+  const white = matchCountIn(rgba, patterns, offsetY, maximum, requireIcon, minContrast, strongScore, agreementScale, true);
+  return white.value === reading.value && white.gap > reading.gap ? white : reading;
+}
+function matchCountIn(rgba: ArrayLike<number>, patterns: ContrastPattern[], offsetY: number, maximum: number, requireIcon: boolean, minContrast: number, strongScore: number, agreementScale: number, whiteness: boolean): CountPatternReading {
   const rejected = (reason: string): CountPatternReading => ({ value: null, candidate: null, score: 0, gap: 0, reason });
   if (!Number.isInteger(offsetY) || Math.abs(offsetY) > 6 || rgba.length !== 140 * 210 * 4)
     return rejected("장수 영역 크기 또는 위치 확인 필요");
@@ -145,7 +157,9 @@ export function matchCountPattern(rgba: ArrayLike<number>, patterns: ContrastPat
   const gray = new Float32Array(50 * 22);
   for (let y = 0; y < 22; y++) for (let x = 0; x < 50; x++) {
     const i = ((y + 143 + offsetY) * 140 + x + 89) * 4;
-    gray[y * 50 + x] = (.299 * rgba[i] + .587 * rgba[i + 1] + .114 * rgba[i + 2]) / 255;
+    gray[y * 50 + x] = whiteness
+      ? Math.max(0, 2 * Math.min(rgba[i], rgba[i + 1], rgba[i + 2]) - Math.max(rgba[i], rgba[i + 1], rgba[i + 2])) / 255
+      : (.299 * rgba[i] + .587 * rgba[i + 1] + .114 * rgba[i + 2]) / 255;
   }
   const scores = new Map<number, number>();
   const placements = new Map<number, {pattern:ContrastPattern;dx:number;dy:number}>();
@@ -174,7 +188,7 @@ export function matchCountPattern(rgba: ArrayLike<number>, patterns: ContrastPat
   const gap = best[1] - ranked[1][1];
   const reason = best[1] < minContrast ? "숫자 획과 외곽선 대비 부족"
     : best[0] > maximum ? "각성별 장수 상한 초과"
-    : best[0] < 10 && placements.has(best[0]) && hasTrailingCountStroke(gray,placements.get(best[0])!)
+    : best[0] < 10 && placements.has(best[0]) && hasTrailingCountStroke(gray,placements.get(best[0])!,whiteness)
       ? COUNT_UNEXPLAINED_TRAILING_GLYPH
     : gap < .018 ? "장수 패턴 후보 간 차이 부족"
     : placements.has(best[0]) && supersetStrokesVisible(gray,placements.get(best[0])!,placements,best[0],minContrast,scores) ? COUNT_SUPERSET_STROKES
@@ -214,8 +228,10 @@ function supersetStrokesVisible(gray:Float32Array,winner:{pattern:ContrastPatter
 }
 
 /** A positive, font-shaped unexplained stroke can be a second digit. This is
- * a veto, not a classifier: do not promote its position into another count. */
-function hasTrailingCountStroke(gray:Float32Array,placement:{pattern:ContrastPattern;dx:number;dy:number}) {
+ * a veto, not a classifier: do not promote its position into another count. The search area is 18
+ * rows high and a digit 12 to 16, so a stroke that fills it is artwork (구스토's white coat);
+ * `anyHeight` lets such a stroke veto as well. */
+function hasTrailingCountStroke(gray:Float32Array,placement:{pattern:ContrastPattern;dx:number;dy:number},anyHeight:boolean) {
   const right=Math.max(...placement.pattern.foreground.map(p=>p%50))+placement.dx;
   const left=right+2;
   // A glyph may merge with bright artwork at the lower cutoff. Re-examine a
@@ -237,7 +253,7 @@ function hasTrailingCountStroke(gray:Float32Array,placement:{pattern:ContrastPat
       }
     }
     const width=maxX-minX+1,height=maxY-minY+1;
-    if(height<8||height>18||width>maxWidth||component.length<8)continue;
+    if(height<8||(height>=18&&!anyHeight)||width>maxWidth||component.length<8)continue;
     const outline=new Set<number>();
     for(const p of component){const px=p%50,py=Math.floor(p/50);
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
