@@ -138,7 +138,8 @@ export function matchCountPattern(rgba: ArrayLike<number>, patterns: ContrastPat
   // in every frame alike (라제니스를 이끄는 니나브 +3 at 1920x1080: gap 0.028). The same crop is then
   // ranked by whiteness, at the same thresholds, and that ranking counts only when it names the same
   // value more clearly. Only for 2 to 9: what is left of a partly covered number can look like a 1 or
-  // another two-digit count, and whiteness made those pass more often.
+  // another two-digit count, and whiteness made those pass more often. Colour is taken off three times:
+  // one time left almost no room above the gap in a second capture of the same scan (0.033 to 0.037).
   const settled = reading.gap >= .035 && (reading.score >= .4 || (minContrast !== .30 && reading.gap / reading.score >= .10));
   if (reading.value === null || reading.value < 2 || reading.value > 9 || settled) return reading;
   const white = matchCountIn(rgba, patterns, offsetY, maximum, requireIcon, minContrast, strongScore, agreementScale, true);
@@ -158,7 +159,7 @@ function matchCountIn(rgba: ArrayLike<number>, patterns: ContrastPattern[], offs
   for (let y = 0; y < 22; y++) for (let x = 0; x < 50; x++) {
     const i = ((y + 143 + offsetY) * 140 + x + 89) * 4;
     gray[y * 50 + x] = whiteness
-      ? Math.max(0, 2 * Math.min(rgba[i], rgba[i + 1], rgba[i + 2]) - Math.max(rgba[i], rgba[i + 1], rgba[i + 2])) / 255
+      ? Math.max(0, 4 * Math.min(rgba[i], rgba[i + 1], rgba[i + 2]) - 3 * Math.max(rgba[i], rgba[i + 1], rgba[i + 2])) / 255
       : (.299 * rgba[i] + .587 * rgba[i + 1] + .114 * rgba[i + 2]) / 255;
   }
   const scores = new Map<number, number>();
