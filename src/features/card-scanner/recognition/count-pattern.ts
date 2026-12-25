@@ -5,6 +5,7 @@ export interface CountPattern { value: number; bits: string; pixels: number }
 export interface ContrastPattern { value: number; foreground: number[]; outline: number[]; plus: number[]; plusOutline: number[] }
 export type CountEmptyEvidence = 'gray-card-marker-and-visible-background';
 export const COUNT_UNEXPLAINED_TRAILING_GLYPH = '단일 숫자 후보 뒤 미설명 숫자 획';
+export const COUNT_FAINT_STROKES = '숫자 획과 외곽선 대비 부족';
 export const COUNT_SUPERSET_STROKES = '더 많은 획의 숫자 획이 보임';
 export interface CountPatternReading {
   value: number | null;
@@ -191,7 +192,7 @@ function matchCountIn(rgba: ArrayLike<number>, patterns: ContrastPattern[], offs
   const best = ranked[0];
   if (!best || ranked.length < 15) return rejected("1~15 장수 템플릿 누락");
   const gap = best[1] - ranked[1][1];
-  const reason = best[1] < minContrast ? "숫자 획과 외곽선 대비 부족"
+  const reason = best[1] < minContrast ? COUNT_FAINT_STROKES
     : best[0] > maximum ? "각성별 장수 상한 초과"
     : best[0] < 10 && placements.has(best[0]) && hasTrailingCountStroke(gray,placements.get(best[0])!,whiteness)
       ? COUNT_UNEXPLAINED_TRAILING_GLYPH

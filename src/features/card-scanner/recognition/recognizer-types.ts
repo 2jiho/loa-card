@@ -8,7 +8,8 @@ import type {ScrollCardLocation} from '../session/scroll-card-location';
 export type {Reference} from './reference-types';
 
 export interface CountDiagnostics {
-  /** Set only by the numeric reader's multi-variant confirmation, including its cache. */
+  /** Set only by the numeric reader's multi-variant confirmation, including its cache, and when its
+   * readings support a faint pattern (count-corroboration.ts, digitReaderAgreesOnFaintPattern). */
   ocrConfirmedValue?: number;
   patternOcrAgreed?: boolean;
   iconPresent?: boolean;

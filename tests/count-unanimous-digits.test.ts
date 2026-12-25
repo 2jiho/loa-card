@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {digitReaderAgreesUnanimously} from '../src/features/card-scanner/recognition/count-corroboration.ts';
+import {digitReaderAgreesOnFaintPattern,digitReaderAgreesUnanimously} from '../src/features/card-scanner/recognition/count-corroboration.ts';
 import {countReliability} from '../src/features/card-scanner/recognition/count-confidence.ts';
+import {COUNT_FAINT_STROKES} from '../src/features/card-scanner/recognition/count-pattern.ts';
 import type {CountPatternReading} from '../src/features/card-scanner/recognition/count-pattern.ts';
 
 // 스콜라키아 +7 at 1920x1080 as measured: 2 is close behind in every frame, the digits are the same.
@@ -33,4 +34,31 @@ test('the pattern must name the same value itself, and only 2 to 9',()=>{
   assert.equal(digitReaderAgreesUnanimously(pattern(11,11),neural(['+11','+11','+11'],[89,86,84]),15),false);
   assert.equal(digitReaderAgreesUnanimously(pattern(1,1),neural(['+1','+1','+1'],[89,86,84]),15),false);
   assert.equal(digitReaderAgreesUnanimously(undefined,seven,15),false);
+});
+
+// 헨리 +5 at 1920x1080 as measured in a live share: the score is just under the floor (0.22), the
+// digit reader is one point short of 90, and the white-stroke crop reads weakly.
+const faint=(change:Partial<CountPatternReading>={}):CountPatternReading=>({value:null,candidate:5,score:.2167,gap:.0397,reason:COUNT_FAINT_STROKES,contrastFloor:.22,...change});
+const five=[...neural(['+5','+5','+5'],[89,89,65]),{engine:'Tesseract',text:'+5',confidence:46},{engine:'Tesseract',text:'45',confidence:76},{engine:'Tesseract',text:'+',confidence:95}];
+
+test('a faint pattern and two sure digit readings of the same value agree',()=>{
+  assert.equal(digitReaderAgreesOnFaintPattern(faint(),five,15),true);
+  // Only a still list then confirms it, as for any count the digit reader confirmed.
+  const input={borderAlignment:.95,awakening:0,extraCopies:5,pattern:faint(),iconPresent:true,patternOcrAgreed:true,ocrConfirmedValue:5};
+  assert.equal(countReliability({...input,stable:false}),'unconfirmed');
+});
+test('a faint pattern is refused when anything speaks against it',()=>{
+  const no=(pattern:CountPatternReading,readings:Parameters<typeof digitReaderAgreesOnFaintPattern>[1],why:string)=>
+    assert.equal(digitReaderAgreesOnFaintPattern(pattern,readings,15),false,why);
+  no(faint({score:.199}),five,'too faint');
+  no(faint({gap:.0255}),five,'another value close behind');
+  no(faint({reason:'장수 패턴 후보 간 차이 부족'}),five,'refused for another reason');
+  no(faint({contrastFloor:undefined}),five,'a 2560x1440 crop');
+  no(faint({candidate:1}),neural(['+1','+1','+1'],[89,89,89]),'1 is also the rest of a covered number');
+  no(faint({candidate:11}),neural(['+11','+11','+11'],[89,89,89]),'two digits');
+  no(faint({candidate:6}),five,'another value');
+  no(faint(),neural(['+5','+5','+5'],[89,79,65]),'only one sure reading');
+  no(faint(),neural(['+5','5','+5'],[89,89,65]),'one without its plus');
+  no(faint(),neural(['+5','+5','+6'],[89,89,30]),'a weak reading of another count');
+  no(faint(),[...five,{engine:'Tesseract',text:'+3',confidence:20}],'another count from the second reader');
 });
