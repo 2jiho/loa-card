@@ -11,6 +11,7 @@ import {addDetectorProfile} from '../acquisition/detector-profile';
 import {COLUMNS,EMPTY_REASON,GRID_ROWS,createRowReadSession,createThumbClock} from './row-session';
 import {createRowEvidence} from '../session/row-evidence';
 import type {RowEvidence} from '../session/row-evidence';
+import {startCaptureHeartbeat} from './capture-heartbeat';
 import type {RowReadNames,RowReadResult,RowReadVisual} from './row-session';
 
 /** The row-centred scan of a shared screen (docs/scanner-pipeline.md): the app's scan since v0.3.0,
@@ -190,7 +191,7 @@ export async function runRowScan(options:{
   // strip, so it stays graphics-backed: a canvas marked for frequent reading copies every video
   // frame into main memory first.
   const frame=document.createElement('canvas'),frameContext=frame.getContext('2d',options.softwareFrame?{willReadFrequently:true}:{})!;
-  let recognizer:Awaited<ReturnType<typeof createRecognizer>>|undefined,closeWaiting=()=>{},stopLag=()=>{},endWorker=()=>{},endEvidence=()=>{},stopHeartbeat=()=>{};
+  let recognizer:Awaited<ReturnType<typeof createRecognizer>>|undefined,closeWaiting=()=>{},stopLag=()=>{},endWorker=()=>{},endEvidence=()=>{},stopHeartbeat=()=>{},stopCaptureHeartbeat=()=>{};
   /** Joins the work still running when the scan stops early (frame reading, the name lane). */
   let settleWork=async()=>{};
   const input=options.input;
@@ -414,6 +415,11 @@ export async function runRowScan(options:{
     let detectorTotals:ReturnType<typeof addDetectorProfile>;const slow={frames:0,located:0,times:[] as number[]};
     const slotSum={exact:0,moved:0,inspected:0,frames:0};
     const stage={draw:[] as number[],freeze:[] as number[],detect:[] as number[],crop:[] as number[],transfer:[] as number[],materialize:[] as number[],thumb:[] as number[],read:[] as number[]};
+    let lastFrameAt=performance.now();
+    stopCaptureHeartbeat=startCaptureHeartbeat({now:()=>performance.now(),lastPublish:()=>lastSnapshot,lastFrame:()=>lastFrameAt,
+      // Before the first frame there is no state to tell.
+      waiting:()=>waiting.length,ended:()=>ended||signal.aborted||frames===0,
+      readKept:()=>session.flushFull(),publish:()=>publishSnapshot('capture')});
     for(;;){
       signal.throwIfAborted();
       if(sourceError)throw sourceError;
@@ -424,7 +430,7 @@ export async function runRowScan(options:{
         continue;
       }
       askNext();
-      const began=performance.now();started??=current.at;waitMs.push(began-current.at);
+      const began=performance.now();lastFrameAt=began;started??=current.at;waitMs.push(began-current.at);
       const {snapshot}=current;
       if(frame.width!==snapshot.displayWidth||frame.height!==snapshot.displayHeight){frame.width=snapshot.displayWidth;frame.height=snapshot.displayHeight;}
       if(!frame.width||!frame.height){snapshot.close();continue;}
@@ -524,6 +530,7 @@ export async function runRowScan(options:{
       if(frames%10===0)options.onProgress?.(`줄 중심 실시간 · 읽은 프레임 ${frames} · 카드 ${session.cards().length}`);
     }
     await completion.catch(()=>{});
+    stopCaptureHeartbeat();
     // The frame still being read when the share ended is counted after the share, like a name reading.
     // Frames still waiting or being read when the share ended are read after it; what was known at
     // the end of the share was counted then.
@@ -584,7 +591,7 @@ export async function runRowScan(options:{
     stopHeartbeat();
     // Work still running when the scan stopped early finishes (or stops) before its readers go.
     await settleWork().catch(()=>{});
-    closeWaiting();stopLag();endWorker();endEvidence();input.dispose();
+    stopCaptureHeartbeat();closeWaiting();stopLag();endWorker();endEvidence();input.dispose();
     if(!prepared){acquisition.dispose();for(const visual of visuals)visual?.dispose();await recognizer?.dispose();}
     frame.width=0;strip.width=0;
   }

@@ -43,7 +43,7 @@ const five=[...neural(['+5','+5','+5'],[89,89,65]),{engine:'Tesseract',text:'+5'
 
 test('a faint pattern and two sure digit readings of the same value agree',()=>{
   assert.equal(digitReaderAgreesOnFaintPattern(faint(),five,15),true);
-  // Only a still list then confirms it, as for any count the digit reader confirmed.
+  // Not on this crop alone: a still list or a second reading confirms it, as for any count the digit reader confirmed.
   const input={borderAlignment:.95,awakening:0,extraCopies:5,pattern:faint(),iconPresent:true,patternOcrAgreed:true,ocrConfirmedValue:5};
   assert.equal(countReliability({...input,stable:false}),'unconfirmed');
 });

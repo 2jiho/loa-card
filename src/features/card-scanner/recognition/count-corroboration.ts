@@ -58,7 +58,8 @@ export function digitReaderAgreesUnanimously(pattern: CountPatternReading | unde
  * Measured case: 헨리 +5 at 1920x1080 scores 0.216 to 0.217 in every share; the reader's best crop came
  * out at 91 or 92 from recordings and at 89 in two live shares, where confirmCounter needs 90. On
  * 29,743 drawn numbers (clean, partly covered, cut at the right) this rule accepted 9, none wrong.
- * It confirms on a still list only (readFieldReliability), like any count the reader confirms. */
+ * Like any count the reader confirms, it needs a still list, or two fresh readings of different frames
+ * at least 0.25 s apart that agree (field-acceptance.ts). */
 export function digitReaderAgreesOnFaintPattern(pattern: CountPatternReading | undefined,
   readings: readonly { engine: string; text: string; confidence: number }[], maximum: number): boolean {
   const value = pattern?.candidate;
