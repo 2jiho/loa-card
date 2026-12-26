@@ -43,14 +43,14 @@ export function MerchantAlerts({cards,busy,complete=false,rarityById,onReview,se
         {(['needed','complete'] as const).map(status=><ToggleButton key={status} value={status}>{merchantStatusLabel[status]} · {groups.filter(g=>status==='needed'?g.status!=='complete':g.status==='complete').length}</ToggleButton>)}
       </ToggleButtonGroup>
       {groups.some(group=>group.unknown.length>0)&&<p className="merchant-guidance">{held.length ? `못 읽은 카드가 있는 지역 ${held.length}곳` : '못 읽은 카드가 있어요'} · <a href="#card-results" onClick={onReview}>내 카드에서 보기</a></p>}
-      <p className="merchant-guidance">{busy ? '지금까지 읽은 카드로 계산했어요. 알림 설정은 스캔이 끝난 뒤 정해 주세요.' : filter==='next' ? `'다음 카드' 화면에서 고른 ${settings.role==='support'?'서포터':'딜러'} · ${ELEMENTS[settings.element]}속성 · ${growth?.targets.find(item=>item.id===settings.target)?.name??'도감'} 계열 기준이에요.` : filter==='needed' ? '카드가 모자란 지역은 게임에서 카드 알림을 켜 두세요.' : '다 모은 지역은 카드 알림을 꺼도 돼요.'}</p>
+      <p className="merchant-guidance">{busy ? '지금까지 읽은 카드로 계산했어요. 스캔이 끝나면 더 정확해져요.' : filter==='next' ? `'다음 카드' 화면에서 고른 ${settings.role==='support'?'서포터':'딜러'} · ${ELEMENTS[settings.element]}속성 · ${growth?.targets.find(item=>item.id===settings.target)?.name??'도감'} 계열 기준이에요.` : filter==='needed' ? '등장 시간이 되면 카드가 모자란 지역을 게임 지도에서 확인해 주세요.' : '다 모은 지역이에요. 카드를 사러 들르지 않아도 돼요.'}</p>
       <div className="merchant-grid" key={filter}>{[selected.slice(0,Math.ceil(selected.length/2)),selected.slice(Math.ceil(selected.length/2))].map((column,index)=><div className="merchant-column" key={index}>
         {column.map(group=><MerchantRegion key={group.id} group={group} rarityById={rarityById} now={now} next={filter==='next'?nextById.get(group.id):undefined} />)}
       </div>)}</div>
       {filter==='next'&&error&&<p role="alert">{error} <button onClick={retry}>다시 불러오기</button></p>}
       {!selected.length&&!(filter==='next'&&error)&&<p className="merchant-empty">{busy ? '아직 해당하는 지역이 없어요.' : filter==='next' ? !lists ? '다음 효과를 계산하고 있어요.' : complete ? '다음 효과에 필요한 카드를 파는 지역이 없어요.' : '스캔을 끝까지 마치면 더 정확히 볼 수 있어요.' : filter==='complete'?'다 모은 지역이 없어요.':groups.every(g=>g.status==='complete')?'모든 지역의 카드를 다 모았어요.':'모자란 카드는 없어요. 못 읽은 카드는 내 카드에서 볼 수 있어요.'}</p>}
       <p role="status" className="merchant-copy-status">{copyMessage}</p>
-    <p className="merchant-footnote">각성에 쓴 카드와 추가 장수를 합쳐 계산해요. 알림은 게임에서 직접 설정해 주세요.</p>
+    <p className="merchant-footnote">각성에 쓴 카드와 추가 장수를 합쳐 계산해요. 게임의 상인 알림이 없어졌으니, 상인은 게임 지도에서 직접 확인해 주세요.</p>
   </section>;
 }
 
