@@ -175,3 +175,5 @@ button.card-thumbnail { display:inline-flex; flex:0 0 auto; padding:0; border:0;
 
 footer a { color:inherit; text-underline-offset:3px; }
 .scan-preparation { display:flex; align-items:center; gap:8px; min-height:28px; margin-top:8px; color:var(--muted); font-size:12px; }
+
+.book-views { margin-bottom:12px; }

@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {merchants,merchantPacks,merchantProgress,packProgress,remainingMerchantCopies,merchantListText,merchantCardIssues} from '../src/features/merchants/merchant-progress';
+import {merchantSources} from '../src/features/merchants/public';
 import type {ScannedCard} from '../src/features/card-scanner/recognition/recognizer';
 const make=(id:string,awakening=5,extraCopies=0):ScannedCard=>({id,name:id,awakening,extraCopies,countReliable:true,review:[],confidence:1,image:'',time:0,observations:1});
 
@@ -98,4 +99,9 @@ test('a pack is counted like a region but is copied by its own name',()=>{
  assert.equal(pack.status,'needed');assert.equal(pack.remaining,3);assert.equal(pack.complete,31);
  assert.match(merchantListText([pack],'needed'),/^가디언의 잔영 카드 팩: 나크라세나 3장 부족$/m);
  cards.pop();assert.equal(packProgress(cards)[0].unknown.length,1);assert.equal(packProgress(cards,true)[0].remaining,19);
+});
+
+test('every card a merchant sells names its region or pack',()=>{
+ assert.deepEqual(merchantSources.get(merchantPacks[0].cards[0].id),['가디언의 잔영 카드 팩']);
+ for(const group of merchants)for(const card of group.cards)assert.ok(merchantSources.get(card.id)?.includes(group.region));
 });

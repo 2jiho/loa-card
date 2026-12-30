@@ -1,11 +1,10 @@
 /** Public surface of the merchants feature. Other features import only this file. */
 import {merchantPacks, merchants} from './merchant-progress';
 
-/** Regions whose wandering merchant sells each card. */
-export const merchantRegions: ReadonlyMap<string, readonly string[]> = merchants.reduce((regions, group) => {
-  for (const card of group.cards) regions.set(card.id, [...new Set([...(regions.get(card.id) ?? []), group.region])]);
-  return regions;
+/** Where wandering merchants sell each card: region names, or the name of the card pack holding it. */
+export const merchantSources: ReadonlyMap<string, readonly string[]> = [
+  ...merchants.map(({region, cards}) => ({name: region, cards})), ...merchantPacks,
+].reduce((sources, {name, cards}) => {
+  for (const card of cards) sources.set(card.id, [...new Set([...(sources.get(card.id) ?? []), name])]);
+  return sources;
 }, new Map<string, string[]>());
-
-/** Name of the merchant card pack each card can come from. */
-export const merchantPackNames: ReadonlyMap<string, string> = new Map(merchantPacks.flatMap(pack => pack.cards.map(card => [card.id, pack.name] as const)));

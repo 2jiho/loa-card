@@ -37,7 +37,7 @@ export function RaidCards({ cards, complete, xp, busy, onComplete }: {
   const progresses = useMemo(() => master ? allRaidProgress(master, cards, complete) : [], [master, cards, complete]);
   const effects = useMemo(() => [...strongestEffects(progresses).values()], [progresses]);
   const comparison = useMemo(() => master && { ...raidOverview(master, cards, complete, role, element, bonus, progresses),
-    upgrades: raidUpgrades(master, cards, complete, role, element, bonus, progresses) }, [master, cards, complete, role, element, bonus, progresses]);
+    upgrades: raidUpgrades(master, cards, complete, role, [{ element, weaknessBonus: bonus }], progresses) }, [master, cards, complete, role, element, bonus, progresses]);
   const sets = useMemo(() => master ? raidSetOrder(master, role, element) : [], [master, role, element]);
   const selectedSet = sets.find(set => set.id === focused) ?? comparison?.current.sets[0] ?? sets[0];
   const progressOf = (id: string) => progresses.find(progress => progress.set.id === id)!;
@@ -49,8 +49,8 @@ export function RaidCards({ cards, complete, xp, busy, onComplete }: {
     }
   }, [selectedSet?.id, sets]);
   const changeRole = (value: RaidRole) => { setRole(value); setFocused(null); if (value === 'dealer' && element === 'general') setElement('holy'); };
-  return <section className="panel raid-cards" aria-label="레이드 카드 대표 효과">
-    <div className="raid-heading"><h2>레이드 카드</h2>
+  return <section className="panel raid-cards" aria-label="대표 효과">
+    <div className="raid-heading"><h2>대표 효과</h2>
       <ToggleButtonGroup value={role} exclusive size="small" aria-label="역할" onChange={(_, value) => { if (value) changeRole(value); }}>
         <ToggleButton value="dealer">딜러</ToggleButton><ToggleButton value="support">서포터</ToggleButton>
       </ToggleButtonGroup>

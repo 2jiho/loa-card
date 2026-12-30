@@ -3,17 +3,15 @@ import Tab from '@mui/material/Tab';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import StyleOutlined from '@mui/icons-material/StyleOutlined';
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
-import AutoGraphOutlined from '@mui/icons-material/AutoGraphOutlined';
-import PlaylistAddCheckOutlined from '@mui/icons-material/PlaylistAddCheckOutlined';
+import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 
-export type WorkspaceView = 'cards' | 'next' | 'merchants' | 'growth' | 'raid';
+export type WorkspaceView = 'cards' | 'next' | 'merchants' | 'book';
 const items = [
   { value: 'cards', label: '내 카드', icon: <StyleOutlined /> },
-  { value: 'next', label: '다음 카드', icon: <PlaylistAddCheckOutlined /> },
+  { value: 'next', label: '보스별', icon: <ShieldOutlined /> },
   { value: 'merchants', label: '떠돌이 상인', icon: <StorefrontOutlined /> },
-  { value: 'growth', label: '도감작', icon: <AutoGraphOutlined /> },
-  { value: 'raid', label: '레이드 카드', icon: <ShieldOutlined /> },
+  { value: 'book', label: '도감', icon: <MenuBookOutlined /> },
 ] as const;
 
 export function WorkspaceNavigation({ value, onChange, ready, count, hint }: {
