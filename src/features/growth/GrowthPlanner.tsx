@@ -72,8 +72,8 @@ export function GrowthPlanner({ cards: observations, growthPoints, onComplete, b
     return () => { cancelled = true; clearTimeout(initial); clearInterval(timer); cancelWorker?.(); };
   }, [master, target, selectedStat, calculationAttempt]);
   const targetName = master?.targets.find(t => t.id === target)?.name ?? '악마';
-  return <section className="panel growth-planner" aria-label="도감작 성장 계산">
-    <div className="growth-heading"><h2>도감작</h2><details className="growth-help"><summary>계산 기준</summary>
+  return <section className="panel growth-planner" aria-label="보유 효과 성장 계산">
+    <div className="growth-heading"><h2>보유 효과</h2><details className="growth-help"><summary>계산 기준</summary>
       <p>지금 카드 목록으로 계산해요. 전에 달성했다가 지금 목록에 없는 카드는 계산에 넣지 않아요.</p>
       {selectedStat ? <p>카드 1종을 새로 등록할 때 오르는 효과가 큰 순서예요. 카드 등록만 하면 되고 경험치는 들지 않아요. 순서에 나온 조합들의 효과를 서로 더한 값은 아니에요.</p> : <>
         <p>도감마다 다음 효과까지 경험치당 효과를 비교해요. 효과 하나를 달성하면 남은 단계를 다시 비교해요. 지금 자원으로 모자란 단계는 건너뛰고, 금색으로 표시된 단계에만 자원을 써요.</p>

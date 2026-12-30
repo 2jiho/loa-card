@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { nextRaidPlan, raidMembers, raidProgress } from '../src/features/raid/raid-progress';
 import type { RaidMaster, RaidOwned } from '../src/features/raid/raid-progress';
-import { raidDamage, raidOverview, raidSetOrder, raidUpgrades, strongestEffects } from '../src/features/raid/raid-ranking';
+import { bestRaidDamage, raidDamage, raidOverview, raidSetOrder, raidUpgrades, strongestEffects } from '../src/features/raid/raid-ranking';
 
 const json = (path: string) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 const master: RaidMaster = json('public/raid/master.json');
@@ -212,7 +212,7 @@ test('an unknown member does not block a stage the confirmed members reach', () 
 
 test('upgrades list only stages that raise the result, owned copies first', () => {
   const cards = together(inventory(LOS, 3, 9), inventory(DARK, 2));
-  const rows = raidUpgrades(master, cards, true, 'dealer', 'holy', 10);
+  const rows = raidUpgrades(master, cards, true, 'dealer', [{ element: 'holy', weaknessBonus: 10 }]);
   assert.equal(rows.find(row => row.set.name === LOS)?.plan.missing, 0);
   assert.ok(rows.every(row => row.gain > 0));
   assert.ok(rows.every((row, i) => !i || rows[i - 1].plan.missing <= row.plan.missing));
@@ -221,10 +221,10 @@ test('upgrades list only stages that raise the result, owned copies first', () =
 
 test('an upgrade skips stages of the set that do not change the result', () => {
   // 0 awakening: 6장 12각 grants 성속성, worth the 10% weakness; the 6장 0각 stage is only a reduction.
-  const row = raidUpgrades(master, inventory(LOS, 0, 15), true, 'dealer', 'holy', 10).find(r => r.set.name === LOS)!;
+  const row = raidUpgrades(master, inventory(LOS, 0, 15), true, 'dealer', [{ element: 'holy', weaknessBonus: 10 }]).find(r => r.set.name === LOS)!;
   assert.equal(row.stage.awakening, 12);
   near(row.gain, .1);
-  const neutral = raidUpgrades(master, inventory(LOS, 0, 15), true, 'dealer', 'holy', 0).find(r => r.set.name === LOS)!;
+  const neutral = raidUpgrades(master, inventory(LOS, 0, 15), true, 'dealer', [{ element: 'holy', weaknessBonus: 0 }]).find(r => r.set.name === LOS)!;
   assert.equal(neutral.stage.awakening, 18);
 });
 
@@ -232,4 +232,10 @@ test('sets that matter for the chosen attribute come first in the list', () => {
   assert.equal(raidSetOrder(master, 'dealer', 'fire')[0].name, '힘찬 화염의 숨결');
   assert.equal(raidSetOrder(master, 'support', 'holy')[0].name, '남겨진 바람의 절벽');
   assert.equal(raidSetOrder(master, 'dealer', 'fire').length, 56);
+});
+
+test('finished sets reach the same limit against either weakness', () => {
+  near(bestRaidDamage(master, 'dealer', 'holy', 10).boost, 1.15 * 1.1 - 1);
+  near(bestRaidDamage(master, 'dealer', 'dark', 10).boost, 1.15 * 1.1 - 1);
+  near(bestRaidDamage(master, 'dealer', 'holy', 0).boost, .15);
 });

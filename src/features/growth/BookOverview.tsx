@@ -44,10 +44,10 @@ export function BookOverview({ master, cards, target, onTargetChange }: {
           </button>)}
           {!visible.length && <p className="book-context">해당하는 도감이 없어요.</p>}
         </div>
-        {selected && <section className="book-detail" aria-label="선택한 도감 수집 효과">
+        {selected && <section className="book-detail" aria-label="선택한 도감 보유 효과">
           <div className="book-detail-title"><h4>{selected.name}</h4><span>{selected.sum === null ? `읽은 카드의 각성 합: ${selected.confirmedSum} · ${selected.unreadable.length ? '못 읽은 카드 있음' : '미완성'}` : `각성 단계 합: ${selected.sum}`}</span></div>
           <p className="book-members">{selected.cardIds.map(id => names.get(id) ?? id).join(' · ')}</p>
-          <h5>도감 수집 효과</h5>
+          <h5>보유 효과</h5>
           <ul className="book-effect-lines">
             {selected.collectionEffects.map((e, i) => <li key={`collection-${i}`} className={e.active ? 'is-active' : 'is-inactive'}>
               카드 {e.requiredCount}장 수집 : {collectionStatText(master, e.stats)}
@@ -62,8 +62,8 @@ export function BookOverview({ master, cards, target, onTargetChange }: {
           {!!selected.unreadable.length && <p className="book-missing">확인할 카드: {selected.unreadable.join(', ')}</p>}
         </section>}
       </div>
-      <aside className="book-cumulative" aria-label="누적 도감 효과">
-        <h3>누적 도감 효과</h3><h4>수집 효과 <small>현재 / 최대</small></h4>
+      <aside className="book-cumulative" aria-label="보유 효과 합계">
+        <h3>보유 효과 합계</h3><h4>효과 <small>현재 / 최대</small></h4>
         <ul className="book-effect-totals">
           {stats.filter(s => s.maximum > 0).map(s => <li key={s.id} title={s.unknownBooks ? `못 읽은 카드가 있는 도감 ${s.unknownBooks}개는 빼고 더했어요` : undefined}>
             <button type="button" className={stat === s.id ? 'is-selected' : ''} aria-pressed={stat === s.id} onClick={() => onTargetChange(`stat:${s.id}`)}>
@@ -77,7 +77,7 @@ export function BookOverview({ master, cards, target, onTargetChange }: {
             </button>
           </li>)}
         </ul>
-        {progress.activeEffects === 0 && <p className="book-context">지금 목록으로 달성한 수집 효과가 없어요.</p>}
+        {progress.activeEffects === 0 && <p className="book-context">지금 목록으로 달성한 보유 효과가 없어요.</p>}
       </aside>
     </div>
     {unknown > 0 && <p className="book-context">못 읽은 카드가 있는 도감 {unknown}개는 빼고 보여 줘요</p>}

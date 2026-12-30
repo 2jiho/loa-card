@@ -1,4 +1,6 @@
 import Button from '@mui/material/Button';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import {useEffect,useMemo,useRef,useState} from "react";
 import {ScanQuickStart} from './ui/UsageGuide';
 import {AppShell} from './app/AppShell';
@@ -36,7 +38,7 @@ import {unownedInventory} from './inventory-unowned';
 import {loadScanBackup,saveScanBackup,clearScanBackup,LegacyBackupChoice} from "./features/card-scanner/persistence/scan-backup";
 import {clearScanProgress,loadScanProgress,saveScanProgress} from "./features/card-scanner/persistence/progress-backup";
 import {userMessage} from "./shared/user-message";
-const NextCards = deferredPanel(async () => ({default:(await import('./features/next/NextCards')).NextCards}));
+const BossCards = deferredPanel(async () => ({default:(await import('./features/next/BossCards')).BossCards}));
 const MerchantAlerts = deferredPanel(async () => ({default:(await import('./features/merchants/MerchantAlerts')).MerchantAlerts}));
 const GrowthPlanner = deferredPanel(async () => ({default:(await import('./features/growth/GrowthPlanner')).GrowthPlanner}));
 const RaidCards = deferredPanel(async () => ({default:(await import('./features/raid/RaidCards')).RaidCards}));
@@ -116,7 +118,8 @@ function App() {
   const [state, setState] = useState<ScannerState | null>(null);
   const [query, setQuery] = useState("");
   const [inventoryFilter, setInventoryFilter] = useState<'owned'|'unowned'>('owned');
-  const [resultView,setResultView]=useState<'cards'|'next'|'merchants'|'growth'|'raid'>('cards');
+  const [resultView,setResultView]=useState<'cards'|'next'|'merchants'|'book'>('cards');
+  const [bookView,setBookView]=useState<'raid'|'growth'>('raid');
   const [nextSettings,setNextSettings]=useState(defaultNextSettings);
   const [page,setPage]=useState(1);
   const [resetPending, setResetPending] = useState(false);
@@ -533,10 +536,14 @@ function App() {
         inventoryFilter={inventoryFilter} onFilterChange={setInventoryFilter} page={page} onPageChange={setPage}
         state={state} rarityById={rarityById} artworkById={artworkById} />
       </section>
-      <section id="panel-next" role="tabpanel" aria-labelledby="view-next" hidden={activeView!=='next'}>{activeView==='next' && <NextCards cards={liveResults.cards} complete={unowned!==null} busy={busy} xp={liveResults.xp} artworkById={artworkById} settings={nextSettings} onSettings={setNextSettings} onComplete={markCardsComplete} />}</section>
+      <section id="panel-next" role="tabpanel" aria-labelledby="view-next" hidden={activeView!=='next'}>{activeView==='next' && <BossCards cards={liveResults.cards} complete={unowned!==null} busy={busy} xp={liveResults.xp} artworkById={artworkById} settings={nextSettings} onSettings={setNextSettings} onComplete={markCardsComplete} />}</section>
       <section id="panel-merchants" role="tabpanel" aria-labelledby="view-merchants" hidden={activeView!=='merchants'}>{activeView==='merchants' && <MerchantAlerts cards={liveResults.cards} busy={busy} complete={unowned!==null} rarityById={rarityById} onReview={showReview} settings={nextSettings} />}</section>
-      <section id="panel-growth" role="tabpanel" aria-labelledby="view-growth" hidden={activeView!=='growth'}>{activeView==='growth' && <GrowthPlanner cards={liveResults.cards} growthPoints={liveResults.xp} busy={busy} complete={unowned!==null} onComplete={markGrowthComplete} />}</section>
-      <section id="panel-raid" role="tabpanel" aria-labelledby="view-raid" hidden={activeView!=='raid'}>{activeView==='raid' && <RaidCards cards={liveResults.cards} complete={unowned!==null} xp={liveResults.xp} busy={busy} onComplete={markCardsComplete} />}</section>
+      <section id="panel-book" role="tabpanel" aria-labelledby="view-book" hidden={activeView!=='book'}>{activeView==='book' && <>
+        <ToggleButtonGroup className="book-views" value={bookView} exclusive size="small" aria-label="도감 효과 종류" onChange={(_,value)=>{if(value)setBookView(value);}}>
+          <ToggleButton value="raid">대표 효과</ToggleButton><ToggleButton value="growth">보유 효과</ToggleButton></ToggleButtonGroup>
+        {bookView==='raid' ? <RaidCards cards={liveResults.cards} complete={unowned!==null} xp={liveResults.xp} busy={busy} onComplete={markCardsComplete} />
+          : <GrowthPlanner cards={liveResults.cards} growthPoints={liveResults.xp} busy={busy} complete={unowned!==null} onComplete={markGrowthComplete} />}
+      </>}</section>
     </AppShell>
   );
 }

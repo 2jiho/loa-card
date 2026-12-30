@@ -40,7 +40,7 @@ test('a stale, unaffordable or unregistered plan changes nothing', () => {
 test('merchant regions follow the order of the next cards and name what is still missing', () => {
   const [first, second, third] = merchants;
   const next = (card: {id: string; name: string}, missing: number): NextCard => ({...card, rarity: 4, from: 0, absent: true,
-    uses: [{goal: {key: card.id, kind: 'stat', name: '도감', others: 0, gain: 1, missing, xp: 0, cards: []}, to: 0, missing}]});
+    uses: [{goal: {key: card.id, kind: 'stat', name: '도감', others: 0, gain: 1, increase: 0, gates: [], missing, xp: 0, cards: []}, to: 0, missing}]});
   const rows = nextMerchants(merchantProgress([], true), [next(third.cards[1], 1), next(first.cards[0], 2), next(third.cards[0], 3), next({id: 'x', name: '상인 없음'}, 1)]);
   assert.deepEqual(rows.map(row => row.region), [third.region, first.region]);
   assert.deepEqual(rows[0].next.map(card => [card.id, card.missing]), [[third.cards[1].id, 1], [third.cards[0].id, 3]]);

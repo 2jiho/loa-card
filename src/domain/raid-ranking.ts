@@ -6,7 +6,10 @@ type Strongest = Map<string, RaidEffect & { sets: RaidSet[] }>;
 /** `element` is the attribute the result comes from; null when no effect applies. */
 export type RaidDamage = { element: Element | null; boost: number; damage: number; weakness: number; keys: string[] };
 export type RaidResult = RaidDamage & { sets: RaidSet[]; xp: number; uncertain: boolean };
-export type RaidUpgrade = { set: RaidSet; stage: RaidStage; plan: RaidPlan; gain: number; boost: number };
+/** `gains` holds only the compared bosses that improve, by index. `gain` (added percentage points) and
+ * `increase` (damage relative to now) are averages over every compared boss. */
+export type RaidBoss = { element: Element; weaknessBonus: number };
+export type RaidUpgrade = { set: RaidSet; stage: RaidStage; plan: RaidPlan; gain: number; increase: number; gains: { boss: number; gain: number }[] };
 
 /** Each effect applies once, at its strongest; different effects apply together. */
 export function strongestEffects(progresses: { set: RaidSet; active: RaidStage[] }[]): Strongest {
@@ -89,20 +92,31 @@ export function raidOverview(master: RaidMaster, owned: RaidOwned[], complete: b
   return { current, growth: { ...after, sets, xp: growthXp(progresses, sets, after.keys, later), uncertain } };
 }
 
-/** The first stage of each set that would raise the current result on its own. */
+/** The result with every set of the game finished: how far card sets can take this boss. */
+export function bestRaidDamage(master: RaidMaster, role: RaidRole, element: Element, weaknessBonus: number): RaidDamage {
+  return raidDamage(strongestEffects(master.sets.map(set => ({ set, active: set.stages }))), role, element, weaknessBonus);
+}
+
+/** The first stage of each set that would raise the current result against any of `bosses` on its own.
+ * Every granted attribute applies at once, so bosses of different weaknesses can be compared together. */
 export function raidUpgrades(master: RaidMaster, owned: RaidOwned[], complete: boolean, role: RaidRole,
-  element: Element, weaknessBonus: number, progresses = allRaidProgress(master, owned, complete)): RaidUpgrade[] {
-  const now = strongestEffects(progresses), before = raidDamage(now, role, element, weaknessBonus).boost;
+  bosses: readonly RaidBoss[], progresses = allRaidProgress(master, owned, complete)): RaidUpgrade[] {
+  const now = strongestEffects(progresses);
+  const before = bosses.map(({ element, weaknessBonus }, boss) => ({ boss, element, weaknessBonus, boost: raidDamage(now, role, element, weaknessBonus).boost }));
   const rows: RaidUpgrade[] = [];
   for (const progress of progresses) {
     if (progress.set.role !== role) continue;
     for (const stage of progress.set.stages) {
       if (progress.active.includes(stage)) continue;
       const active = progress.set.stages.filter(other => other.count <= stage.count && other.awakening <= stage.awakening);
-      const boost = raidDamage(strongestEffects([...progresses, { set: progress.set, active }]), role, element, weaknessBonus).boost;
-      if (boost <= before + 1e-9) continue;
+      const effects = strongestEffects([...progresses, { set: progress.set, active }]);
+      const gains = before.map(({ boss, element, weaknessBonus, boost }) => ({ boss, boost, gain: raidDamage(effects, role, element, weaknessBonus).boost - boost }))
+        .filter(({ gain }) => gain > 1e-9);
+      if (!gains.length) continue;
       const plan = nextRaidPlan(progress.members, stage);
-      if (plan) rows.push({ set: progress.set, stage, plan, gain: boost - before, boost });
+      if (plan) rows.push({ set: progress.set, stage, plan, gains: gains.map(({ boss, gain }) => ({ boss, gain })),
+        gain: gains.reduce((n, { gain }) => n + gain, 0) / bosses.length,
+        increase: gains.reduce((n, { gain, boost }) => n + gain / (1 + boost), 0) / bosses.length });
       break;
     }
   }

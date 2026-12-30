@@ -42,7 +42,7 @@ export function RaidRecommendations({ current, growth, upgrades, role, element, 
     </div>
     <section className="raid-upgrades" aria-label="다음에 올릴 세트">
       <h3>다음에 올릴 세트</h3>
-      {upgrades.length === 0 ? <p className="raid-muted">한 세트만 더 올려서 지금 수치를 높일 방법이 없어요.</p> :
+      {upgrades.length === 0 ? <p className="raid-muted">{ELEMENTS[element]}속성 기준으로는 한 세트만 더 올려서 높일 방법이 없어요. 다른 속성은 위에서 바꿔 확인해 주세요.</p> :
         <ul>{upgrades.slice(0, 4).map(row => <li key={row.set.id}><button onClick={() => onSelect(row.set.id)}>
           <span className="raid-upgrade-name"><b>{row.set.alias}</b><small>{stageText(row.stage)} · {row.plan.missing ? `카드 ${row.plan.missing}장 더 필요` : row.plan.xp ? xpState(row.plan.xp, xp) : '지금 가능'}{row.plan.xp > 0 && ` · 경험치 ${row.plan.xp.toLocaleString()}`}</small></span>
           <span className="raid-upgrade-gain">+{percent(row.gain)}%p</span>
