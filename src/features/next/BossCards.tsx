@@ -16,7 +16,7 @@ import type {CardUpgrades, GrowthMaster} from '../growth/public';
 import {merchantSources} from '../merchants/public';
 import {bosses} from './bosses';
 import type {Boss} from './bosses';
-import {customBoss} from './settings';
+import {customBoss, WEAKNESSES} from './settings';
 import type {NextSettings} from './settings';
 import {STAT, useCardMasters} from './use-card-masters';
 import './next.css';
@@ -66,7 +66,7 @@ export function BossCards({cards, complete, busy, xp, artworkById, settings, onS
     <div className="panel boss-intro">
       <div className="next-heading"><h2>보스별</h2><details className="next-help"><summary>계산 기준</summary>
         <p>보스마다 내 카드가 올려 주는 피해와, 다음에 올리면 더 세지는 효과를 큰 것부터 보여 줘요. 작은 효과에 경험치를 먼저 쓰면 큰 세트에 쓸 경험치가 모자랄 수 있어요.</p>
-        <p>속성 피해는 내 대표 효과 가운데 그 보스에게 가장 센 속성으로 계산한 추정값이에요. 약점은 10%로 봤고, 공식 계산식이 아니에요. 계열 피해는 보유 효과를 모두 더한 값이에요.</p>
+        <p>속성 피해는 내 대표 효과 가운데 그 보스에게 가장 센 속성으로 계산한 추정값이에요. 게임에 ‘조금 약함’으로 나오는 약점은 5%, ‘약함’은 10%, ‘매우 약함’은 15%로 계산해요. 공식 수치가 아니라 유저 자료예요. 10%와 15%는 실제로 재 본 값이고, 5%는 재 본 자료를 찾지 못했어요. 계열 피해는 보유 효과를 모두 더한 값이에요.</p>
         <p>관문마다 약점이나 계열이 다르면 어느 관문에 적용되는지 적었어요. 순서는 관문들의 평균으로 정해요.</p>
         {role === 'support' && <p>서포터는 파티가 보스의 약점 속성으로 공격한다고 보고 파티 피해를 먼저 보여 줘요. 계열 피해는 서포터 자신의 피해에만 적용돼요.</p>}
         <p>효과마다 따로 계산해서, 하나를 올린 뒤에는 수치와 순서가 달라질 수 있어요. 전투력은 계산하지 않아요.</p>
@@ -88,6 +88,9 @@ export function BossCards({cards, complete, busy, xp, artworkById, settings, onS
             onChange={event => onSettings({...settings, custom: {...custom, element: (event.target.value || null) as Element | null}})}>
             {(Object.keys(ELEMENTS) as Element[]).filter(value => value !== 'general').map(value => <option key={value} value={value}>{ELEMENTS[value]}속성</option>)}
             <option value="">없음</option></TextField>
+          {custom.element && <TextField select size="small" label="약점 정도" value={custom.weaknessBonus} slotProps={{select: {native: true}, inputLabel: {shrink: true}}}
+            onChange={event => onSettings({...settings, custom: {...custom, weaknessBonus: Number(event.target.value)}})}>
+            {WEAKNESSES.map(([value, label]) => <option key={value} value={value}>{label} {value}%</option>)}</TextField>}
           <TextField select size="small" label="계열" value={custom.target} slotProps={{select: {native: true}, inputLabel: {shrink: true}}}
             onChange={event => onSettings({...settings, custom: {...custom, target: event.target.value}})}>
             {shared.growth.targets.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</TextField>

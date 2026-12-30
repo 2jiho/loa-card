@@ -24,8 +24,8 @@ export function strongestEffects(progresses: { set: RaidSet; active: RaidStage[]
 
 /** Estimated damage increase, not an official formula.
  * Dealer: the granted attribute with the largest increase including the boss weakness is used.
- * Between the damage of that attribute and all-attribute damage only the higher counts: the notice
- * states this for damage taken, and says nothing about damage dealt.
+ * Attribute damage and boss weakness multiply, as players measured. Between the damage of that attribute
+ * and all-attribute damage only the higher counts: the notice activates one of several similar effects.
  * Support: the party effect of the attribute the party attacks with, before weakness. */
 export function raidDamage(effects: Strongest, role: RaidRole, element: Element, weaknessBonus: number): RaidDamage {
   const value = (key: string) => (effects.get(key)?.value ?? 0) / 10000;

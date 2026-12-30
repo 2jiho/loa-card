@@ -99,6 +99,17 @@ test('collection damage counts only for the gates of its monster type', () => {
   assert.equal(half.increase, .002);
 });
 
+test('collection damage is weighed against the damage of that type already owned', () => {
+  const book = {...growth.books[0], effects: [{threshold: 0, requiredCount: 2, target: 'demon', value: 1000}, ...growth.books[0].effects]};
+  const [next] = nextCardGoals({...options, growth: {...growth, books: [book]}, cards: [own('a', 0, 3), own('b', 0, 0)]}).filter(item => item.kind === 'damage');
+  assert.equal(next.gain, .004);
+  assert.ok(Math.abs(next.increase - .004 / 1.1) < 1e-12);
+});
+
+test('the listed raids are only slightly weak, which adds 5%', () => {
+  for (const {gates} of bosses) for (const {element, weaknessBonus} of gates) assert.equal(weaknessBonus, element ? 5 : 0);
+});
+
 test('shipped data: the listed bosses use known monster types, and every goal adds up', () => {
   const read = (path: string) => JSON.parse(readFileSync(new URL(`../public/${path}`, import.meta.url), 'utf8'));
   const master = read('growth/master.json') as GrowthMaster, raidMaster = read('raid/master.json') as RaidMaster;
