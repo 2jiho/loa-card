@@ -22,7 +22,7 @@ auditPortraitCompetitors(
 );
 const byId = new Map(catalog.cards.map(card => [card.id, card]));
 if (byId.size !== catalog.cards.length) throw new Error('Duplicate catalog IDs');
-for (const card of [...growth.cards, ...raid.cards, ...merchants.groups.flatMap(group => group.cards)]) {
+for (const card of [...growth.cards, ...raid.cards, ...[...merchants.groups, ...merchants.packs].flatMap(group => group.cards)]) {
   const reference = byId.get(card.id);
   if (!reference || reference.name !== card.name || (card.rarity !== undefined && reference.rarity !== card.rarity)) throw new Error(`Broken card reference: ${card.id}`);
 }

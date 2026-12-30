@@ -6,6 +6,8 @@
 .merchant-guidance { margin:16px 0; }
 .merchant-guidance a { color:var(--accent); }
 .merchant-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; }
+.merchant-pack { margin-bottom:12px; }
+@media(min-width:641px) { .merchant-pack ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:32px; } }
 .merchant-column { display:flex; flex-direction:column; gap:10px; min-width:0; }
 .merchant-item { overflow:hidden; background:var(--surface-alt) !important; }
 .merchant-toggle.MuiAccordionSummary-root { padding:0 16px; min-height:72px; }

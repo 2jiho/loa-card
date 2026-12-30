@@ -20,7 +20,7 @@
 | `growth-tab-2026-12.png`, `growth-tab.png`, `header-anchor.png` | 성장 탭·창 위치 검출 기준. 게임 UI 파생 자료다. `growth-tab-2026-12.png`는 2026-12-23 업데이트 뒤의 선택된 성장 탭이고, 사용자가 제공한 2560×1440 화면 한 장의 (400,126)에서 256×48을 잘랐다. `growth-tab.png`는 그 전 화면이며, 기존 비공개 기록을 계속 재실행하려고 남겨 둔다. 위치·색 기준은 `acquisition/detector.ts`의 `GROWTH_TABS`에 있다. |
 | `public/growth/master.json` | 카드 성장 비용, 도감 구성, 수집 효과·단계. |
 | `public/raid/master.json` | 대표 효과 세트 56개와 구성·각성 조건·효과. |
-| `src/features/merchants/merchants.json` | 22지역/상인과 판매 카드 ID. 최초 사용자 제공 설계안의 판매 표를 전사했다. 자동 최신 동기화 자료는 아니다. |
+| `src/features/merchants/merchants.json` | 22지역/상인과 판매 카드 ID, 상인이 파는 카드 팩(`packs`)과 들어 있는 카드 ID. 지역 목록은 최초 사용자 제공 설계안의 판매 표를 전사했고, 팩은 2026-12-30 사용자 제공 게임 화면에서 옮겼다. 자동 최신 동기화 자료는 아니다. |
 
 개수는 2026-10-08의 기준이며 하드코딩된 최신 게임 전체 수량으로 사용하지 않는다. 카드 420종과 도감 259개·효과 1,036개의 기준 버전/원본 해시는 JSON에 기록되어 있다.
 

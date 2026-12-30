@@ -1,5 +1,5 @@
 {
-  "reviewedOn": "2026-12-25",
+  "reviewedOn": "2026-12-30",
   "scope": "Runtime metadata and cross references; not an exhaustive released-card audit.",
   "files": {
     "public/scanner/cards.json": {
@@ -15,7 +15,7 @@
       "sha256": "7fd5a32cdb85ed32f7389c569cff239797675c0c90152691b49a5bd50ab19ef5"
     },
     "src/features/merchants/merchants.json": {
-      "sha256": "c5f8cdad38885c3bb215f20c4142c713a31793b7e161affbc368c1a83f4d2cf9"
+      "sha256": "da4763278d480234a786b7031d4f0b96d09578994a593e756ffd39bbb26d9ec5"
     },
     "tests/fixtures/manual-cards.json": {
       "sha256": "1a757f91b5873883fc69a8ed9512a2a660755eb11656bf86bc99a4b1ca1875c8"
