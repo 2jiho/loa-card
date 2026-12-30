@@ -57,7 +57,7 @@ export function AppShell(props: {
         <p className="footer-links"><span>무료·비상업 서비스</span><a href={`${import.meta.env.BASE_URL}licenses/index.html`} target="_blank" rel="noopener noreferrer">라이선스 및 권리 안내</a></p>
         <p>게임 이미지와 데이터의 권리는 스마일게이트 및 각 권리자에게 있습니다.<br />LoaCard는 스마일게이트와 제휴하지 않은 독립적인 서비스입니다.</p>
         <p role="status">{backupStatus}</p>
-        {catalogVersion && <p>카드 데이터 기준일: {catalogVersion.replace("client-", "").replaceAll("-", ".")}</p>}
+        {catalogVersion && <p>카드 데이터 기준: {catalogVersion.replace("kr-", "").replaceAll("-", ".")} 업데이트</p>}
         <p>© 2026 LoaCard</p>
       </footer>
       <UsageGuide open={guideOpen} onClose={onGuideClose} />

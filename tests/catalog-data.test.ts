@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {
   loadCardCatalog,
   loadGrowthMaster,
@@ -60,4 +61,12 @@ test('catalog loader reports the HTTP status without returning a partial catalog
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test('the shown catalog date is the game update that the growth and raid masters follow', async () => {
+  const version = async (file: string) => JSON.parse(await readFile(new URL(`../public/${file}`, import.meta.url), 'utf8')).version;
+  const catalog = await version('scanner/cards.json');
+  assert.match(catalog, /^kr-\d{4}-\d{2}-\d{2}$/u);
+  assert.equal(catalog, await version('growth/master.json'));
+  assert.equal(catalog, await version('raid/master.json'));
 });
