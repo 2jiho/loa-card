@@ -3,7 +3,7 @@
   "scope": "Runtime metadata and cross references; not an exhaustive released-card audit.",
   "files": {
     "public/scanner/cards.json": {
-      "sha256": "d589a7aaed2640c94089b27a73636fbd2bb474a004934906b2e6a65e94b78179"
+      "sha256": "b89c53f5d9a3f89491dbe05d1e8a49311a10453d753019b522cfb80554cf32b2"
     },
     "public/scanner/artwork-provenance.json": {
       "sha256": "cf934d44eb60110e93382c6a5961a403323843d4dbd298a7d8d1c402599a8b37"

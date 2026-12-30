@@ -93,7 +93,8 @@ for ref in provenance:
     image_path = art_dir / ref['file']
     images[ref['file']].save(image_path, 'WEBP', quality=82, method=6)
     ref['thumbnailSha256'] = hashlib.sha256(image_path.read_bytes()).hexdigest()
-catalog['version'] = 'client-2026-10-08'
+# The game update the catalog matches, shared with the growth and raid masters. Raise all three together.
+catalog['version'] = 'kr-2026-12-23'
 catalog['source'] = 'local-client:SeasonCard/GameMsg'
 catalog['sources'] = {'tables': {name: hashlib.sha256((LOCAL / f'db/{name}.db').read_bytes()).hexdigest() for name in ['SeasonCard', 'GameMsg']}, 'artwork': 'artwork-provenance.json', 'idCompatibility': 'Existing application IDs are preserved; clientId is the verified SeasonCard primary key.'}
 (OUT / 'cards.json').write_text(json.dumps(catalog, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
