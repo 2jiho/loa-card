@@ -1,5 +1,5 @@
 import { collectionCandidates } from './collection-candidates';
-import { trustedInventory } from './growth';
+import { currentBookProgress, trustedInventory } from './growth';
 import type { GrowthMaster } from './growth-types';
 import { growthInput } from './live-results';
 import type { Element, RaidMaster, RaidOwned, RaidStage } from './raid-progress';
@@ -48,6 +48,8 @@ export function nextCardGoals({ growth, raid, cards, complete, role, gates, stat
   }));
   const input = growthInput(cards.map(card => ({ ...card })), growth.cards, complete);
   const { owned, valid } = trustedInventory(growth, input);
+  // Effects of one monster type add up with each other and multiply with everything else.
+  const typeDamage = new Map(currentBookProgress(growth, input).targets.map(item => [item.id, item.current / 10000]));
   const damageGoals = [...new Set(gates.map(gate => gate.target))].flatMap(target => {
     const matching = gates.flatMap((gate, index) => gate.target === target ? [index] : []);
     return firstPerBook(collectionCandidates({ master: growth, cards: input, xp: 0, target }, valid, owned)
@@ -55,7 +57,7 @@ export function nextCardGoals({ growth, raid, cards, complete, role, gates, stat
       .map((candidate): NextGoal => {
         const gain = candidate.gain / 10000;
         return { key: `damage:${target}:${candidate.key}`, kind: 'damage', name: candidate.books[0], others: candidate.books.length - 1, target,
-          gain, increase: gain * matching.length / gates.length, gates: matching.map(gate => ({ gate, gain })),
+          gain, increase: gain / (1 + (typeDamage.get(target) ?? 0)) * matching.length / gates.length, gates: matching.map(gate => ({ gate, gain })),
           missing: candidate.missingCopies, xp: candidate.xp,
           cards: candidate.cards.map(({ id, from, to, absent, missing, xp }) => ({ id, from, to, absent, missing, xp })) };
       });
