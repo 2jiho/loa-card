@@ -10,7 +10,7 @@ import {CardName} from '../../shared/ui/CardName';
 import {CardThumbnail} from '../../shared/ui/CardThumbnail';
 import {primaryStatLabel, primaryStatsAreGrouped} from '../growth/public';
 import type {CardUpgrades, GrowthMaster} from '../growth/public';
-import {merchantRegions} from '../merchants/public';
+import {merchantPackNames, merchantRegions} from '../merchants/public';
 import type {NextSettings} from './settings';
 import {useNextCards} from './use-next-cards';
 import './next.css';
@@ -78,7 +78,7 @@ function CardRow({card, kind, xp, gain, busy, onComplete, nameOf, artwork}: {
   card: NextCard; kind: 'ready' | 'collect'; xp?: number; gain: (goal: NextGoal) => string; busy: boolean; onComplete: (goal: NextGoal) => void; nameOf: (id: string) => string; artwork?: string;
 }) {
   const [first] = card.uses;
-  const regions = merchantRegions.get(card.id);
+  const regions = merchantRegions.get(card.id), pack = merchantPackNames.get(card.id);
   const companions = (use: NextUse) => use.goal.cards.filter(other => other.id !== card.id)
     .map(other => `${nameOf(other.id)} ${level(other.from, other.to, other.absent)}${other.missing ? ` (${other.missing}장 부족)` : ''}`);
   const line = (use: NextUse) => {
@@ -101,6 +101,7 @@ function CardRow({card, kind, xp, gain, busy, onComplete, nameOf, artwork}: {
         {kind === 'ready' ? xp !== undefined && <span className={first.goal.xp <= xp ? 'next-ok' : 'next-short'}>{first.goal.xp <= xp ? '지금 가능' : '경험치 부족'}</span>
           : <span className="next-short">{first.missing}장 부족</span>}
         {kind === 'collect' && regions && <span className="next-region">떠돌이 상인 {regions.join(', ')}</span>}
+        {kind === 'collect' && pack && <span className="next-region">떠돌이 상인 {pack}</span>}
       </div>
       <ul className="next-uses">{card.uses.slice(0, USES).map(line)}</ul>
       {card.uses.length > USES && <details><summary>효과 {card.uses.length - USES}개 더 보기</summary><ul className="next-uses">{card.uses.slice(USES).map(line)}</ul></details>}

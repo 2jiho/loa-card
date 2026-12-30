@@ -1,12 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {merchants,merchantProgress,remainingMerchantCopies,merchantListText,merchantCardIssues} from '../src/features/merchants/merchant-progress';
+import {merchants,merchantPacks,merchantProgress,packProgress,remainingMerchantCopies,merchantListText,merchantCardIssues} from '../src/features/merchants/merchant-progress';
 import type {ScannedCard} from '../src/features/card-scanner/recognition/recognizer';
 const make=(id:string,awakening=5,extraCopies=0):ScannedCard=>({id,name:id,awakening,extraCopies,countReliable:true,review:[],confidence:1,image:'',time:0,observations:1});
 
 test('card-list references distinguish missing cards from uncertain owned observations without inventing counts',()=>{
- const cards=merchants.flatMap(m=>m.cards).map(c=>make(c.id));
+ const cards=[...merchants,...merchantPacks].flatMap(m=>m.cards).map(c=>make(c.id));
  const absent=cards.pop()!;cards[0].countReliable=false;
  const before=structuredClone(cards),issues=merchantCardIssues(cards);
  assert.deepEqual(issues.map(c=>[c.id,c.missing]),[[cards[0].id,false],[absent.id,true]]);
@@ -80,4 +80,22 @@ test('a missing merchant card becomes a registration plus fifteen copies only af
 test('duplicate rows cannot certify a completed merchant region',()=>{
  const cards=merchants[0].cards.map(c=>make(c.id));cards.push({...cards[0]});
  assert.equal(merchantProgress(cards,true)[0].status,'unknown');
+});
+
+test('the guardian pack holds the 32 epic guardian cards of the in-game preview, none sold by a region',()=>{
+ const catalog=JSON.parse(readFileSync(new URL('../public/scanner/cards.json',import.meta.url),'utf8')).cards as {id:string;name:string;rarity:number}[];
+ assert.deepEqual(merchantPacks.map(pack=>pack.name),['가디언의 잔영 카드 팩']);
+ const {cards}=merchantPacks[0],sold=new Set(merchants.flatMap(m=>m.cards).map(c=>c.id));
+ assert.equal(cards.length,32);assert.equal(new Set(cards.map(c=>c.id)).size,32);
+ for(const card of cards){
+  const reference=catalog.find(c=>c.id===card.id);
+  assert.equal(reference?.name,card.name);assert.equal(reference?.rarity,3);assert.equal(sold.has(card.id),false);
+ }
+});
+test('a pack is counted like a region but is copied by its own name',()=>{
+ const cards=merchantPacks[0].cards.map(c=>make(c.id));cards[0].awakening=4;cards[0].extraCopies=2;
+ const [pack]=packProgress(cards);
+ assert.equal(pack.status,'needed');assert.equal(pack.remaining,3);assert.equal(pack.complete,31);
+ assert.match(merchantListText([pack],'needed'),/^가디언의 잔영 카드 팩: 나크라세나 3장 부족$/m);
+ cards.pop();assert.equal(packProgress(cards)[0].unknown.length,1);assert.equal(packProgress(cards,true)[0].remaining,19);
 });
